@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'none'">
+  <title>ViewPass · 登录｜交互原型</title>
+  <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="academy.css">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <div id="login">
+    <section class="authSide" aria-label="登录">
+      <div class="wordmark"><svg width="32" height="32" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#584be6"/><path fill="#c9c8ff" d="M5 11h6l7 11-3 5Z"/><path fill="white" d="M12 22 22 7h7L16 27h-1Z"/></svg>ViewPass</div>
+      <div id="loginForm" aria-live="polite"></div>
+      <p class="demoLine"><span></span> 交互原型 · 仅模拟登录，不连接真实账号</p>
+    </section>
+    <aside class="showcase" aria-label="功能预览">
+      <div class="story">
+        <div class="stage" id="featureArt" aria-hidden="true"></div>
+        <div class="pitch" aria-live="polite"></div>
+        <div class="pager" aria-label="功能预览切换"></div>
+      </div>
+    </aside>
+  </div>
+  <div id="session" hidden inert>
+  <header class="appbar" id="header"></header>
+  <div id="workspace">
+    <aside id="nav" aria-label="审查目录"></aside>
+    <main id="studio">
+      <section id="toolbar" aria-label="场景控制"></section>
+      <div id="board">
+        <div id="frame">
+          <div id="preview"></div>
+          <div id="cover" hidden></div>
+        </div>
+        <div id="caption"></div>
+      </div>
+      <footer id="bottom"></footer>
+    </main>
+    <aside id="inspector" aria-label="审查详情"></aside>
+    <button id="shade" data-do="hide" aria-label="收起面板"></button>
+  </div>
+  <dialog id="popup" aria-labelledby="dialogName"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="art.js"></script>
+  <script src="academy.js"></script>
+  <script src="studio.js"></script>
+  <script src="login.js"></script>
+</body>
+</html>

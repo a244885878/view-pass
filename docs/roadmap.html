@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ViewPass 1.0 · 功能排期</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1f2235;--muted:#60667d;--line:#e2e5ef;--violet:#5548db;color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:#f7f8fc;-webkit-font-smoothing:antialiased}
+body{margin:0}
+main,nav{max-width:1320px;margin:auto;padding:0 4%}
+header{border-bottom:1px solid var(--line);background:white}
+nav,nav b,form,ul,details[open],ol{display:flex;align-items:center;gap:18px}
+nav{height:65px}nav b{font-size:21px;gap:8px;letter-spacing:-.8px;margin-right:auto}
+nav svg{width:32px}
+a{color:var(--violet);text-decoration:none;font-size:14px;font-weight:550}
+a:hover{text-decoration:underline}
+h1{font-size:clamp(28px,3vw,38px);line-height:1.23;margin:39px 0 12px;letter-spacing:-1px}
+p,li{color:var(--muted);font-size:14px;line-height:1.8;margin:0}
+p strong,li strong{color:#272c41}article{max-width:890px}
+ul,ol,details[open]{display:block}
+li{margin-bottom:9px}
+li:last-child{margin-bottom:0}
+details{margin:19px 0 25px}summary{color:var(--violet);cursor:pointer;font-size:14px;width:fit-content}
+ul,ol{padding-left:20px}
+form{position:sticky;top:0;z-index:3;background:#f7f8fcf7;padding:14px 0;gap:9px;flex-wrap:wrap;border-block:1px solid var(--line)}
+button,input,select{font:inherit;font-size:14px;border:1px solid #dfe1eb;background:white;height:36px;padding-inline:11px;border-radius:7px;color:var(--ink)}
+button,select{cursor:pointer}button:hover{color:var(--violet)}input{width:244px;max-width:100%}
+output{margin-left:auto;font-size:13px;color:var(--muted)}
+.timeline{display:grid;grid-template-columns:repeat(5,1.5fr) 1fr;gap:5px;margin:25px 0}
+.timeline button{height:auto;color:#4436c4;background:#e8e6ff;border-radius:5px;border:1px solid transparent;font-weight:570;text-align:left;padding:12px 14px}
+.timeline button:nth-child(even){background:#e6ecfc;color:#345392}
+.timeline button:last-child{color:#16725d;background:#daf2e9}
+.timeline button span{letter-spacing:.2px;font:12px ui-monospace,monospace;display:block;margin-bottom:6px}
+.timeline button:hover,.timeline [aria-pressed="true"]{border-color:var(--violet);background:#f0efff;color:#4436c4}
+h2{font-size:20px;margin:30px 0 15px}h2 span{margin-right:12px;color:var(--violet);font-size:16px;font-weight:600;font-family:ui-monospace,monospace}
+table{border:1px solid var(--line);background:white;width:100%;border-spacing:0;border-radius:11px;overflow:hidden;table-layout:fixed}
+td,th{text-align:left;padding:15px 13px;vertical-align:top;border-bottom:1px solid #e9ebf3;font-size:14px;overflow-wrap:anywhere}
+th{color:#585e79;background:#eff1f8;font-size:13px;font-weight:570;padding-block:11px}
+tr:last-child td{border-bottom:none}th:first-child{width:7%}th:nth-child(2){width:12.5%}th:nth-child(3){width:26%}th:nth-child(4){width:10%}th:last-child{width:13%}
+td:first-child{font-weight:650}td:nth-child(2){font-weight:560;color:var(--violet)}
+td:nth-child(4),td:last-child{font-size:13px;color:#676e84}
+tr:has(.buffer) td{background:#f2f9f6;color:#216553}tbody tr:hover td{background:#f7f7ff}
+footer{margin:45px 0 70px;border-top:1px solid var(--line)}#empty{text-align:center;padding:50px}
+@media(max-width:900px){.timeline{grid-template-columns:repeat(3,1fr)}form{position:relative}input{width:210px}nav{gap:12px}th:nth-child(4){width:12%}th:first-child{width:9%}td,th{padding:10px 7px;font-size:13px}}
+@media(max-width:710px){nav a:first-of-type{display:none}.timeline button{font-size:13px;padding:10px 8px}form{gap:6px}input{flex:1 0 145px}form button,select{font-size:13px;padding:0 6px}table,tbody{display:block}thead{display:none}tbody tr:not([hidden]){display:grid;grid-template-columns:auto 1fr auto;border-bottom:1px solid #dce0ec;padding:15px;gap:6px}tr:last-child{border:none}td,td:last-child{border:none;padding:0}td:nth-child(3),td:nth-child(5){grid-column:1/-1}td:nth-child(3){font-size:15px;font-weight:590}td:nth-child(5){color:var(--muted)}td:nth-child(5):before{content:'验收　'}td:nth-child(4){grid-row:1;grid-column:3}td:nth-child(4):before{content:'前置 ' }td:last-child{grid-column:1/-1}td:last-child:before{content:'试用　'}tbody tr:has(.buffer){background:#f2f9f6}}
+@media print{header,form,.timeline{display:none}main{padding:0}td{padding:6px;font-size:11px}tr{break-inside:avoid}h2{break-after:avoid}body{background:white}}
+</style></head><body><header><nav><b><svg viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#584be6"/><path fill="#c9c8ff" d="M5 11h6l7 11-3 5Z"/><path fill="white" d="M12 22 22 7h7L16 27h-1Z"/></svg>ViewPass</b>
+<a href="roadmap.md">Markdown</a><a href="前端审查工具-产品与技术设计-v0.4.html">设计文档</a><a href="prototype/index.html">登录原型 ↗</a></nav></header>
+<main><h1>1.0 功能排期</h1><article><p><strong>先在第 5 周交付能审两个真实页面的内测版。</strong> 第 11 周验证能否省掉重复点击，第 17 周让设计师直接标注和求助 ChatGPT。先看人工走查是否提效，再开放更高风险的源码试改。每个版本有独立验收结果，前一版有阻断问题就先修复。</p>
+</article>
+<details><summary>估算依据 · 1 名全职开发 · 29 个版本 + 5 个修复周 · 尚未开工</summary><ul>
+<li><strong>状态</strong>　排期草案。原型可演示，以下 29 个软件版本均未开工。设计稿 v0.4 与软件版本号分别维护。</li>
+<li><strong>团队假设</strong>　1 名全职桌面 / TypeScript 开发负责实现与自测，每周 5 个工作日。产品、设计和测试按需参与，每周至少一次集中验收。表中的角色负责试用和反馈，不代表已有排班。</li>
+<li><strong>时间假设</strong>　W01 从实际开工周算起，按每个版本 1 周安排，建议 3 天实现、1 天联调、1 天验收。每 5 个功能版留 1 周集中修复，最后用 4 周完成试用与发布。共 25 个功能版 + 5 个修复周 + 4 个试用及发布版，建议预留 34 个工作周。节假日、账号开放等待、分发签名等待另计。尚无历史速度，W06 根据实际耗时重新估算。</li>
+<li><strong>试点边界</strong>　先在 macOS 上用 React + Vite 的课程预约网页打通 2 页、2 弹窗、2 抽屉和 12 个必查项。Next.js、静态页面和第二套真实项目分批验收。只交付 Web 审查能力。登录和 AI 只接 ChatGPT。</li>
+<li><strong>依赖</strong>　每版沿用上个可用构建。表中另列关键前置周。T 编号对应设计稿第 14 节，跨版用例在早期只验当周部分，完整链路在 RC 重跑。排期中的试改只在工具管理的副本进行，应用到编辑目录需另行确认。</li>
+</ul>
+</details>
+<div class="timeline"><button type="button" data-i="1" aria-pressed="false"><span>W01 – W06</span>登录与首审</button><button type="button" data-i="2" aria-pressed="false"><span>W07 – W12</span>场景覆盖</button><button type="button" data-i="3" aria-pressed="false"><span>W13 – W18</span>标注与复看</button><button type="button" data-i="4" aria-pressed="false"><span>W19 – W24</span>增量审查</button><button type="button" data-i="5" aria-pressed="false"><span>W25 – W30</span>协助修复</button><button type="button" data-i="6" aria-pressed="false"><span>W31 – W34</span>试用与发布</button></div>
+<form><select aria-label="阶段" id="phase"><option value="">全部阶段</option><option value="1">登录与首审</option><option value="2">场景覆盖</option><option value="3">标注与复看</option><option value="4">增量审查</option><option value="5">协助修复</option><option value="6">试用与发布</option></select>
+<select id="role" aria-label="试用角色"><option value="">全部角色</option><option>开发</option><option>产品</option><option>设计</option><option>测试</option></select>
+<input type="search" aria-label="查找版本与功能" placeholder="搜索功能、版本、验收编号">
+<button type="reset">重置</button><output aria-live="polite">共 34 周</output></form>
+<p id="empty" hidden>没有找到匹配项，请重置筛选条件。</p>
+<section data-phase="1"><h2><span>01</span>登录和第一次人工走查</h2><table>
+<thead>
+<tr>
+<th>周次</th>
+<th>软件版本</th>
+<th>本版交付</th>
+<th>前置</th>
+<th>验收动作与结果</th>
+<th>试用角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W01</td>
+<td>0.1.0</td>
+<td>Electron、TS、Vite、Ant Design 桌面壳与 ChatGPT 登录</td>
+<td>测试账号</td>
+<td>从系统浏览器回到空工作台。取消、失败或过期回调不能进入。T47、T48</td>
+<td>开发、测试</td>
+</tr>
+<tr>
+<td>W02</td>
+<td>0.1.1</td>
+<td>会话恢复、退出、账号分区、身份与套餐分离</td>
+<td>W01</td>
+<td>拒绝套餐后能人工审查。退出后锁住深链和本机工具，换账号看不到前一人的项目。T37、T49、T50、T51、T52</td>
+<td>测试</td>
+</tr>
+<tr>
+<td>W03</td>
+<td>0.1.2</td>
+<td>添加本机项目，按提交、分支或标签建版本，记录存文件</td>
+<td>W02</td>
+<td>从分支创建两条独立记录，移动分支后旧版 SHA 不变。短 SHA 有歧义时停止。T01、T18、T19、T21</td>
+<td>开发</td>
+</tr>
+<tr>
+<td>W04</td>
+<td>0.1.3</td>
+<td>隔离副本与独立网页预览，连接核准的本机 dev 服务</td>
+<td>W03</td>
+<td>两个指定路由可切换，版本不符明确受阻。被审页无特权，关闭时不停止用户进程。T14</td>
+<td>开发、测试</td>
+</tr>
+<tr>
+<td>W05</td>
+<td>0.1.4</td>
+<td>工作台、手录入口、人工通过 / 受阻 / 跳过、撤销与续审</td>
+<td>W04</td>
+<td>审完第一页，在第二页退出。重登回到原位，跳过不计通过，完成模块必须手勾。T09</td>
+<td>产品、设计、测试</td>
+</tr>
+<tr>
+<td>W06</td>
+<td class="buffer">修复周</td>
+<td>首轮实用性复盘，冻结新增功能</td>
+<td>W01–05</td>
+<td>用同一提交对照原站走查。未登录可进入、串账号、审查记录丢失或原项目被改，任一发生就停止扩展</td>
+<td>全员</td>
+</tr>
+</tbody></table>
+</section><section data-phase="2"><h2><span>02</span>减少重复操作</h2><table>
+<thead>
+<tr>
+<th>周次</th>
+<th>软件版本</th>
+<th>本版交付</th>
+<th>前置</th>
+<th>验收动作与结果</th>
+<th>试用角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W07</td>
+<td>0.2.0</td>
+<td>托管项目启动、端口与日志，内置 Node 静态服务和热更新</td>
+<td>W04</td>
+<td>两类网页改 CSS 后都能刷新。编译失败保留旧画面并禁用通过，禁止迟到更新替换新画面。T06、T14</td>
+<td>开发</td>
+</tr>
+<tr>
+<td>W08</td>
+<td>0.2.1</td>
+<td>合成样本和请求拦截，有数据、空、加载、失败、长文本</td>
+<td>W07</td>
+<td>请求可暂停和放行。缺规则就受阻，模拟写入及未知请求均不透传。T05</td>
+<td>测试</td>
+</tr>
+<tr>
+<td>W09</td>
+<td>0.2.2</td>
+<td>路径录制、弹窗 / 抽屉直达、回到原项</td>
+<td>W08</td>
+<td>一键打开第二层取消确认，退出恢复焦点，不执行真实取消。切换身份不串样本。T02、T17</td>
+<td>测试、设计</td>
+</tr>
+<tr>
+<td>W10</td>
+<td>0.2.3</td>
+<td>本地路由分析、业务分组、人工补录与锁定</td>
+<td>W03、W09</td>
+<td>试点入口有发现依据。补录遗漏抽屉只重开受影响模块，重扫不覆盖人工分组。T10</td>
+<td>产品、开发</td>
+</tr>
+<tr>
+<td>W11</td>
+<td>0.2.4</td>
+<td>元素清单、表单计数、隐藏入口、视口与定位</td>
+<td>W09–10</td>
+<td>点击清单定位字段，切换场景更新计数。390、768、1440 宽度的标注位置可核对。T03、T04、T15</td>
+<td>设计、测试</td>
+</tr>
+<tr>
+<td>W12</td>
+<td class="buffer">修复周</td>
+<td>走完 12 项并检查漏项</td>
+<td>W07–11</td>
+<td>四种角色分别完成一次走查。核对真值表、耗时、重复点击和无法到达的场景，不允许漏项被算作通过</td>
+<td>全员</td>
+</tr>
+</tbody></table>
+</section><section data-phase="3"><h2><span>03</span>从发现问题到原地复看</h2><table>
+<thead>
+<tr>
+<th>周次</th>
+<th>软件版本</th>
+<th>本版交付</th>
+<th>前置</th>
+<th>验收动作与结果</th>
+<th>试用角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W13</td>
+<td>0.3.0</td>
+<td>冻结画面、圈选、文字描述、脱敏和问题列表</td>
+<td>W11</td>
+<td>R18 重开仍能看见原始画面、框选位置和步骤。锚点失效明确提示。T25</td>
+<td>设计、测试</td>
+</tr>
+<tr>
+<td>W14</td>
+<td>0.3.1</td>
+<td>被审网页 DevTools 与调试结束后恢复</td>
+<td>W07、W11</td>
+<td>Console 和 Elements 只作用于当前网页。调试时阻止误签，临时 CSS 不算正式修改。T33、T34、T35、T36</td>
+<td>开发</td>
+</tr>
+<tr>
+<td>W15</td>
+<td>0.3.2</td>
+<td>ChatGPT 套餐授权、管理用量、目录分析及提案确认</td>
+<td>W02、W10</td>
+<td>只发送获准摘要，提案需人工采纳。限额不清空人工进度，过期建议不覆盖分组。T13、T37、T38、T45、T46</td>
+<td>产品、开发</td>
+</tr>
+<tr>
+<td>W16</td>
+<td>0.3.3</td>
+<td>从问题卡发起 ChatGPT 诊断，只读建议</td>
+<td>W13、W15</td>
+<td>只附用户选中的裁切图。网络中断保留问题，不擅自重发或修改源文件。T39、T41、T42</td>
+<td>设计、测试</td>
+</tr>
+<tr>
+<td>W17</td>
+<td>0.3.4</td>
+<td>本地手改、热更新后重放，修前修后对照</td>
+<td>W07、W09、W13</td>
+<td>S-07 经整页重载仍能恢复。W 本地复核不覆盖固定提交 B，环境变化禁止直接比较。T06、T07、T08</td>
+<td>开发、设计</td>
+</tr>
+<tr>
+<td>W18</td>
+<td class="buffer">修复周</td>
+<td>固定回归预约弹窗和筛选抽屉</td>
+<td>W13–17</td>
+<td>试跑 20 次保存，目标至少 19 次正确回到现场，失败时明确阻断。误签、未授权发送和版本混淆均须为零</td>
+<td>全员</td>
+</tr>
+</tbody></table>
+</section><section data-phase="4"><h2><span>04</span>减少跨页与跨版本复查</h2><table>
+<thead>
+<tr>
+<th>周次</th>
+<th>软件版本</th>
+<th>本版交付</th>
+<th>前置</th>
+<th>验收动作与结果</th>
+<th>试用角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W19</td>
+<td>0.4.0</td>
+<td>默认基准、临时比较、对比记录与变更原因</td>
+<td>W03、W17</td>
+<td>切换临时基准不污染项目默认值，历史对比可追溯到固定双方。T19、T20</td>
+<td>产品、开发</td>
+</tr>
+<tr>
+<td>W20</td>
+<td>0.4.1</td>
+<td>公共组件识别、独立变体、宿主调用清单</td>
+<td>W10–11</td>
+<td>同名不同实现分开。独立预览正常仍保留窄抽屉问题，缺上下文退回原页。T23、T24</td>
+<td>设计、开发</td>
+</tr>
+<tr>
+<td>W21</td>
+<td>0.4.2</td>
+<td>依赖传播、增量复核、旧问题迁移</td>
+<td>W19–20</td>
+<td>仅改共用样式，两处宿主都提示复核。无关改动不触发全量，新旧入口待人工对应。T11、T12</td>
+<td>测试、产品</td>
+</tr>
+<tr>
+<td>W22</td>
+<td>0.4.3</td>
+<td>归档、回收站、导入导出、脱敏报告、异常恢复</td>
+<td>W03、W13、W19</td>
+<td>清缓存可恢复。磁盘满不误报成功，删除不动源码，非法归档拒绝。T22、T30、T31、T32</td>
+<td>测试</td>
+</tr>
+<tr>
+<td>W23</td>
+<td>0.4.4</td>
+<td>第二项目适配，验证 Next.js 服务端取数隔离</td>
+<td>W08–11</td>
+<td>未知 SSR 上游受阻。缺框架支持明确降级到通用网页审查，严禁自动连接真实业务环境。T16</td>
+<td>开发、测试</td>
+</tr>
+<tr>
+<td>W24</td>
+<td class="buffer">修复周</td>
+<td>两个项目、三个版本交叉走查</td>
+<td>W19–23</td>
+<td>核验复用依据、未知影响和迁移，检查对比记录与实际提交匹配。高风险变化漏报要先修复</td>
+<td>全员</td>
+</tr>
+</tbody></table>
+</section><section data-phase="5"><h2><span>05</span>让 ChatGPT 协助修复</h2><table>
+<thead>
+<tr>
+<th>周次</th>
+<th>软件版本</th>
+<th>本版交付</th>
+<th>前置</th>
+<th>验收动作与结果</th>
+<th>试用角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W25</td>
+<td>0.5.0</td>
+<td>本地 MCP 任务领取、目录建议与问题回写</td>
+<td>W02、W15–16</td>
+<td>同一任务两个入口只执行一次。未登录、越权、授权过期均拒绝，不能回写通过。T26、T27、T40、T44</td>
+<td>开发、测试</td>
+</tr>
+<tr>
+<td>W26</td>
+<td>0.5.1</td>
+<td>文件范围授权、补丁格式和基础摘要校验</td>
+<td>W16、W20、W25</td>
+<td>单页任务试图改共享文件时停止。旧摘要和未获准路径拒绝，两条入口同规则。T28、T42</td>
+<td>开发</td>
+</tr>
+<tr>
+<td>W27</td>
+<td>0.5.2</td>
+<td>只在隔离副本中试改、构建并重放场景</td>
+<td>W17、W26</td>
+<td>R18 生成候选。构建失败保留原图，样本不同不允许直接比对，编辑目录保持不变。T29、T43</td>
+<td>开发、设计</td>
+</tr>
+<tr>
+<td>W28</td>
+<td>0.5.3</td>
+<td>差异确认、指定目录应用、撤销和冲突处理</td>
+<td>W27</td>
+<td>用户确认后才写。并发编辑时停止，撤回不覆盖后续改动，断线重试不重复落盘。T27、T28、T43</td>
+<td>开发、测试</td>
+</tr>
+<tr>
+<td>W29</td>
+<td>0.5.4</td>
+<td>多问题关联、跨页复核、修复提交归档</td>
+<td>W21、W28</td>
+<td>只修两处就只标两处待复核。共用组件仍按宿主逐项确认，新提交验收前旧问题不关闭。T08、T24、T29</td>
+<td>产品、测试</td>
+</tr>
+<tr>
+<td>W30</td>
+<td class="buffer">修复周</td>
+<td>权限、退出和在途任务专项复测</td>
+<td>W25–29</td>
+<td>撤销授权、换账号、换项目、断网、失败重试各跑一次。越权修改、重复应用或擅自签核均阻断发布</td>
+<td>全员</td>
+</tr>
+</tbody></table>
+</section><section data-phase="6"><h2><span>06</span>试用和发布</h2><table>
+<thead>
+<tr>
+<th>周次</th>
+<th>软件版本</th>
+<th>本版交付</th>
+<th>前置</th>
+<th>验收动作与结果</th>
+<th>试用角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W31</td>
+<td>1.0.0-beta.1</td>
+<td>首个试用安装包、迁移备份、故障反馈入口</td>
+<td>W30</td>
+<td>干净设备可启动和登录，能导入脱敏样例、升级和恢复。记录首次配置成本</td>
+<td>开发、测试</td>
+</tr>
+<tr>
+<td>W32</td>
+<td>1.0.0-beta.2</td>
+<td>四角色试用、缺陷修复与可用性调整</td>
+<td>W31</td>
+<td>与原站完成同等任务。记录耗时、漏项和误签，关键缺陷检出数不能下降</td>
+<td>全员</td>
+</tr>
+<tr>
+<td>W33</td>
+<td>1.0.0-rc.1</td>
+<td>冻结功能、全量回归、发布与回退演练</td>
+<td>W32</td>
+<td>T01–T52 按同一候选构建逐项留证。真实账号、真实浏览器及独立副本链路未通过就延后</td>
+<td>测试、开发</td>
+</tr>
+<tr>
+<td>W34</td>
+<td>1.0.0</td>
+<td>发布候选签收、安装说明、已知限制与版本说明</td>
+<td>W33</td>
+<td>核对安装包、兼容范围、备份恢复和阻断问题。通过后再由维护者决定发布</td>
+<td>产品、开发</td>
+</tr>
+</tbody></table>
+</section><footer><h2>如何按周调整</h2>
+<ol>
+<li><strong>只合入可回归的增量。</strong> 每周先选一条用户路径，固定样本和版本 SHA。验收包含正常、失败与返回三条路径，记录构建号、结果和证据。新增入口不可破坏上一版的核心操作。</li>
+<li><strong>本周做不完就拆小。</strong> 原型、模拟和实测分列。未验收功能默认关闭，继续使用上一版。有数据丢失、越权、误签或真实写入风险时暂停下一版。必要时先出补丁版，后续版本顺延。</li>
+<li><strong>先验证外部条件。</strong> W01 用测试账号验证本地开源应用的真实登录、身份与套餐授权分离，另用合成样本验证 MCP 宿主和推理能力。身份登录受阻时可继续开发隔离模块，不能用游客模式代替。只有推理受限时，保留已登录用户的人工审查。</li>
+<li><strong>按证据缩小范围。</strong> W06 用首次交付速度重排后续周次。若两版连续延期，优先缩小自动扫描的框架范围、附加组件变体和多问题批量操作。不得删减身份验证、数据隔离、异常恢复与人工签核。若影响已确认的 1.0 范围，先记录影响和新的验收时间。</li>
+</ol>
+<p><strong>后续候选</strong>　Gemini、Claude Code 等接入在 1.0 后单独验证身份协议、用量、授权与本机能力。当前不展示这些入口。团队服务器、集中数据库和移动端原生审查也不占本期工期。</p>
+</footer></main>
+<script>
+const form=document.querySelector('form'),phase=form.querySelector('#phase'),role=form.querySelector('#role'),search=form.querySelector('input')
+function filterRows(){
+ const query=search.value.trim().toLowerCase()
+ let matched=0
+ for(const phaseSection of document.querySelectorAll('section')){
+  let n=0
+  for(const row of phaseSection.querySelectorAll('tbody tr')){
+   const audience=row.cells[5].textContent
+   row.hidden=Boolean((phase.value&&phase.value!==phaseSection.dataset.phase)||(role.value&&audience!=='全员'&&!audience.includes(role.value))||!row.textContent.toLowerCase().includes(query))
+   if(!row.hidden)n++
+  }
+  phaseSection.hidden=!n
+  matched+=n
+ }
+ for(const b of document.querySelectorAll('[data-i]'))b.setAttribute('aria-pressed',String(phase.value===b.dataset.i))
+ document.getElementById('empty').hidden=matched>0
+ form.querySelector('output').textContent='显示 '+matched+' / 34 周'
+}
+form.oninput=filterRows
+form.onsubmit=e=>e.preventDefault()
+form.onreset=e=>{e.preventDefault();phase.value='';role.value='';search.value='';filterRows()}
+for(const b of document.querySelectorAll('[data-i]'))b.onclick=()=>{phase.value=b.dataset.i===phase.value?'':b.dataset.i;filterRows()}
+filterRows()
+</script></body></html>

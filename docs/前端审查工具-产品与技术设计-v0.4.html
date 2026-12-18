@@ -1,0 +1,1721 @@
+<!doctype html><html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>前端审查工具 · 产品与技术设计 v0.4</title><style>:root{--ink:#182932;--muted:#536975;--teal:#00665d;--line:#dbe3e4;--mist:#eff7f5;--gold:#86470a;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.83 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink);background:white;-webkit-font-smoothing:antialiased}
+a{color:var(--teal);text-underline-offset:.22em;text-decoration-thickness:1px}
+a:focus-visible{outline:3px solid #e39e43;outline-offset:3px}
+a:hover{color:#a4470d}
+.layout{max-width:1470px;display:grid;grid-template-columns:250px minmax(0,1fr);margin:auto}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;align-self:start;padding:25px 17px 28px 24px;border-right:1px solid var(--line);background:#f8faf9}
+.brand{font-size:19px;letter-spacing:.4px;font-weight:720;color:var(--ink);display:flex;gap:10px;align-items:center;text-decoration:none}
+.brand i{width:22px;height:22px;border:2px solid var(--teal);display:block;border-radius:6px;position:relative}
+.brand i:before{content:"";position:absolute;inset:3px 8px 3px 3px;background:var(--teal);border-radius:1px}
+.brand i:after{content:"";position:absolute;inset:3px 3px 3px 12px;background:#77b6a9;border-radius:1px}
+aside small{color:var(--muted);font-size:12px;display:block;margin:4px 0 28px 1px}
+nav a{display:flex;align-items:center;text-decoration:none;color:#2b3e47;font-size:14px;padding:5px 6px;border-radius:5px;gap:12px}
+nav a span{font:12px var(--mono);color:#59747d}nav a:hover{background:#e0efeb;color:var(--teal)}
+.navgroup{font-size:12px;letter-spacing:1px;color:var(--teal);font-weight:670;margin:16px 0 5px 6px}
+.index{display:none}
+main{min-width:0;max-width:1120px;width:100%;margin:auto;padding:52px 5% 50px}
+header{padding-bottom:40px}
+.kicker,.eyebrow,footer{display:flex;align-items:center;justify-content:space-between;color:var(--teal);font:600 12px/1.6 var(--mono);letter-spacing:.9px}
+.kicker span+span,.eyebrow a,footer{font:13px/1.7 -apple-system,"PingFang SC",sans-serif;color:var(--muted);letter-spacing:0}
+.eyebrow a{text-decoration:none}
+h1{font-size:clamp(38px,4.5vw,61px);letter-spacing:-1.5px;line-height:1.2;margin:36px 0 8px}
+.subtitle{font-size:23px;line-height:1.55;font-weight:550;color:var(--teal)}
+.lead{font-size:20px;line-height:1.75;max-width:39em;margin:24px 0}
+.jump{display:flex;gap:10px 28px;flex-wrap:wrap;margin:20px 0 34px}
+.jump a{text-decoration:none;font-size:15px;font-weight:630;border-bottom:1px solid #78bbb4}
+.jump a span{padding-left:12px}
+.journey{display:grid;grid-template-columns:repeat(5,1fr);border-radius:9px;background:#132e36;color:#f9ffff;overflow:hidden}
+.journey>div{padding:18px 0 19px 19px;border-right:1px solid #38535d;font-weight:560;font-size:16px}
+.journey b{color:#94d8c5;font:12px var(--mono);display:block;margin-bottom:8px}
+section{padding:42px 0 40px;border-top:1px solid var(--line);scroll-margin-top:0}
+h2,h3{line-height:1.4;letter-spacing:-.3px}
+h2{margin:11px 0 7px;font-size:clamp(26px,2.8vw,36px)}
+h3{font-size:21px;margin:32px 0 13px}
+.sub{font-size:17px;color:var(--teal);margin:0 0 26px;line-height:1.68}
+p,li,td,th{overflow-wrap:anywhere}
+p{margin:14px 0}
+strong{font-weight:660}
+blockquote{background:var(--mist);border-left:3px solid #228375;margin:21px 0 0;padding:14px 20px;font-size:15px;color:#254d49}
+blockquote p{margin:0}
+code{font: .88em/1.5 var(--mono);background:#eef2f4;padding:2px 4px;border-radius:3px;overflow-wrap:anywhere;color:#244254}
+ol,ul{padding-left:1.5em;margin:14px 0}
+li{padding:0 0 0 5px;margin-bottom:11px}
+li::marker{color:var(--teal);font-weight:650}
+.table{overflow:auto;margin:15px 0 23px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.72}
+tr:nth-child(even){background:#fafbfb}
+th,td{text-align:left;vertical-align:top;padding:12px 14px}
+td{border-top:1px solid #e3e9e9}th{color:#2a5455;background:#ecf3f1;font-size:14px;font-weight:650}
+th:first-child{width:22%}td:first-child{font-weight:560}
+#s07 th:first-child,#s14 .table:nth-of-type(2) th:first-child{width:14%}
+#s08 th:first-child{width:30%}
+#s14 .table:nth-of-type(2) td:first-child{font:13px/2 var(--mono);color:var(--teal)}
+.meters{font-size:14px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.meterbar{height:10px;border-radius:4px;background:linear-gradient(to right,#238675 50%,#b15d40 50% 66.66%,#c2ced0 66.66% 83.33%,#deaa58 83.33% 91.66%,#647da0 91.66%);margin:10px 0 19px}
+figure{margin:22px 0 26px}
+figcaption{color:var(--muted);font-size:13px;margin-top:11px}
+.ribbon,.bridge{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ribbon div{background:#f4f7f8;padding:20px;border-top:3px solid #526b7a}
+.ribbon div:nth-child(2){background:#eaf5f1;border-color:#268374}
+.ribbon div:nth-child(3){background:#fcf5ea;border-color:#b37732}
+.ribbon span{font-size:13px;color:var(--muted)}
+.ribbon strong{display:block;font-size:18px;margin:8px 0}
+.ribbon p{font-size:14px;margin:0}
+.arch{text-align:center;font-size:15px}.arch figcaption{text-align:left}
+.bridge{grid-template-columns:1fr 1fr}
+.bridge.lower{grid-template-columns:repeat(4,1fr)}
+.bridge>div,.gate{padding:14px 5px;border-radius:7px;border:1px solid var(--line);background:#f8faf9;font-weight:620}
+.bridge small{display:block;color:var(--muted);font-weight:400}
+.spine{font-size:13px;color:var(--teal);padding:7px}
+.core{background:#173741;color:#f4ffff;border-radius:7px;padding:13px;font-weight:600}
+.gate{background:var(--mist);border:none;color:var(--teal);margin-top:12px}
+footer{padding-top:25px;border-top:1px solid var(--line)}
+.mock-scroll{overflow:auto;border-radius:10px;border:1px solid #cdd8db}
+.shell{min-width:858px;font-size:13px;line-height:1.65;user-select:text;color:#293e48}
+.sys,.systembottom,.scenarios,.conds,.ph,.swatches,.actions,.field,.stat{display:flex;align-items:center}
+.push{flex:1}.sys{padding:13px 16px;gap:12px;background:#1a3540;color:#fff;font-weight:550}.sys em{color:#a4b2ba}
+.dots{display:flex;gap:5px;margin-right:7px}.dots i{display:block;width:8px;height:8px;background:#a6bfc3;border-radius:50%}.lit{color:var(--teal);font-weight:600}.sys .lit{color:#aff2d9;font-size:12px}
+.shellgrid{display:grid;grid-template-columns:21% 1fr 24%;min-height:494px}
+.tree,.inspector{padding:19px 15px}.tree{background:#f8faf9}.panelname,.numbers,.inspector p,.field span,.conds{font-size:12px;color:#536975}.panelname{margin-bottom:12px}
+.mini{margin:11px 0 5px;background:#dae3e5;border-radius:3px}.mini i{display:block;width:66.666%;background:#077f6e;height:5px;border-radius:3px}
+.pageitem{font-weight:650;margin:23px 0 6px}.node,.amber,.field{padding:7px 0}.node{padding-left:24px;border-radius:4px}.active,.sel{color:#006456;background:#dff1eb;font-weight:600}
+.gap{height:28px}.amber{font-weight:600;font-size:12px;color:#904f10}
+.canvas{border-left:1px solid var(--line);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.conditions{padding:13px 14px 9px}
+.scenarios{justify-content:space-between;font-size:12px}
+.scenarios b,.swatches b,.actions b,.systembottom b{background:#066a61;color:white;padding:5px 9px;border-radius:5px;font-weight:570}
+.conds{margin-top:10px;gap:13px}.plane{border-top:1px solid var(--line);background:#e6ebee;padding:20px;display:grid;place-items:center;flex:1}
+.paper{width:301px;background:#fff;border:1px solid #d7e0e3;border-radius:9px;padding:15px 18px;box-shadow:0 4px 17px #18374514;color:#182630}
+.ph{font-size:15px;font-weight:650;padding-bottom:8px;border-bottom:1px solid #e4e7e9}.cell{font-size:12px;margin:10px 0 4px;font-weight:570}
+.swatches{font-size:11px;gap:4px}.swatches span,.swatches b,.entry,.actions span{border-radius:4px;padding:3px 6px;border:1px solid #cdd8db}.swatches b,.actions b{background:#23343b;border-color:#23343b}
+.entry{font-size:11px;padding:5px 7px}.notes{min-height:46px}
+.focus{position:relative;outline:1.5px dashed #08796c;outline-offset:4px;margin:16px 0}
+.num{position:absolute;right:-12px;top:-13px;font-size:11px;background:#08796c;color:white;width:19px;height:19px;border-radius:50%;text-align:center;font-weight:bold}
+.actions{gap:8px;justify-content:end;font-size:12px;margin:20px 0 0}.actions span{padding:4px 11px}
+.stat{justify-content:space-between;text-align:center;gap:8px;font-size:12px}.stat div{flex:1}.stat b{font-size:21px;display:block;line-height:1.4}
+.line{margin:17px 0;height:1px;background:var(--line)}.field{justify-content:space-between;font-size:12px}.field.sel{padding:7px 5px;border-radius:4px}.field.sel span{color:var(--teal)}
+.inspector p{margin:6px 0 13px}.systembottom{border-top:1px solid var(--line);padding:12px 17px}.systembottom b{padding:7px 15px}
+
+@media(max-width:1100px){.layout{grid-template-columns:210px minmax(0,1fr)}main{padding:38px 4%}aside{padding-left:16px}.brand{font-size:17px}nav a{font-size:13px;gap:8px}.journey>div{font-size:14px}}
+@media(max-width:880px){.layout{display:block}.index{display:block;margin-bottom:24px;background:#f3f7f7;border-radius:6px;padding:10px 14px;color:var(--teal);font-size:14px}.index nav{padding-bottom:14px}aside{display:none}main{padding:24px 4%}section{padding:32px 0 24px}}
+@media(max-width:630px){body{font-size:15px}.kicker,.eyebrow{font-size:10px}.kicker span+span{font-size:11px}.lead{font-size:17px}.jump{gap:9px 14px}.jump a{font-size:13px}.jump a span{padding-left:0}.journey>div{font-size:12px;padding:13px 0;text-align:center}.journey b{font-size:10px}.ribbon{grid-template-columns:1fr}.bridge.lower{grid-template-columns:1fr 1fr}h3{font-size:19px}table{min-width:540px}table:has(th:nth-child(2):last-child){min-width:350px}th,td{padding:10px;font-size:14px}blockquote{padding:12px}.demo:before,.table:before{display:block;color:var(--muted);font-size:11px;padding:6px 10px;content:"宽图表可左右滑动　↔"}.table:before{position:sticky;left:0}.gate{font-size:13px}footer{font-size:12px}}
+@media print{@page{size:A4;margin:15mm}body{font-size:10pt;line-height:1.62;-webkit-print-color-adjust:exact;print-color-adjust:exact}.layout{display:block}aside,.jump,.index,.eyebrow a,footer a{display:none}main{padding:0;margin:0}header{padding:0}section{break-before:page;padding:0;border:none}h1{font-size:30pt}h2{font-size:21pt}h3{font-size:14pt;margin-top:18px}h2,h3,.eyebrow,.sub{break-after:avoid}li,blockquote,tr,figure{break-inside:avoid}.table,.mock-scroll{overflow:visible}.shell{zoom:.73}table,td,th,blockquote{font-size:9.5pt}td,th{padding:7px 9px}.sub,.lead{font-size:12pt}a{color:inherit}.table{border-radius:0}p{orphans:2;widows:2}}
+
+@media screen and (max-width:630px){
+.table:before{display:none}
+.table{border:0;overflow:visible}
+.table table,.table table:has(th:nth-child(2):last-child),.table tbody,.table tr,.table td{display:block;min-width:0;width:100%}
+.table thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+.table tbody tr{margin:0 0 14px;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.table td{padding:10px 13px;background:white;border-top:1px solid #e9eded}
+.table td:first-child{background:#ecf4f2;color:#24544e;font-weight:660;border-top:0}
+.table td:not(:first-child):before{content:attr(data-col);color:#506d74;display:block;font-weight:600;font-size:12px;margin-bottom:3px}
+#s07 table tbody{display:grid;grid-template-columns:1fr;gap:0}
+#s07 table td:first-child{display:flex;align-items:center;gap:8px}
+#s07 table td:nth-child(2),#s07 table td:nth-child(3){width:50%;display:inline-block}
+#s07 table td:nth-child(2):before,#s07 table td:nth-child(3):before{display:inline-block;margin:0 9px 0 0}
+}
+@media screen and (max-width:630px){#s07 table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#s07 table td:is(:first-child,:last-child){grid-column:1/-1}#s07 table td:nth-child(2),#s07 table td:nth-child(3){display:block;width:100%}}
+.sample{border:1px solid #cbd9db;border-radius:9px;overflow:hidden;font-size:14px;line-height:1.6;background:white}
+.shead,.sfoot,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:15px 20px;background:#183741;color:white;font-weight:580}
+.shead em{opacity:.6}.sfoot{justify-content:space-between;background:#ecf6f3;color:#16584e;font-size:13px}
+.version-list>div{display:grid;grid-template-columns:1.4fr 1fr .88fr .75fr;gap:12px;align-items:center;padding:18px 20px;border-top:1px solid #dbe3e4}
+.version-list>div:first-child{background:#f8fbfa}.version-list code{justify-self:start}.version-list span,.version-list b{color:var(--teal);text-align:right}.sample small{font-size:13px;color:#506572}
+.variant-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:20px 18px 14px}
+.demo-input{border:1px solid #bcced2;padding:8px 6px;font-size:13px;text-align:center;margin:8px 0 3px;border-radius:5px}
+.demo-input.v0{color:#697c82}.demo-input.v2{background:#edf1f2;color:#839294}
+.demo-input.v3,.variant-grid small{border-color:#b34127;color:#aa3d23}
+.host-title{font-weight:640;margin:20px 20px 12px}
+.host-rail{display:grid;grid-template-columns:10fr 3fr 2fr 1fr;height:13px;margin:0 20px;gap:3px;border-radius:5px;overflow:hidden}
+.host-rail span:nth-child(1){background:#1f8173}.host-rail span:nth-child(2){background:#456687}.host-rail span:nth-child(3){background:#c18b46}.host-rail span:nth-child(4){background:#acb7be}
+.legend{color:var(--ink);font-size:13px;background:white;justify-content:space-between;font-weight:450}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;padding:18px 22px;background:#f6f9f9}
+.scene{border:1px solid #cfdadc;border-radius:7px;margin:10px 0;background:#e6ebee;position:relative;height:229px;overflow:hidden}
+.cal{position:absolute;left:7%;width:86%;background:white;border-radius:7px;box-shadow:0 3px 12px #1a344520;padding:14px;top:58px}
+.fixed .cal{top:17px}
+.week{display:flex;justify-content:space-between;gap:1px;background:#e7f4ef;border-radius:4px;color:#1f655a;margin:9px 0 16px}.week span{padding:4px 5px;font-size:12px}.week span:first-child,.week span:last-child,.pick b{color:white;background:var(--teal);border-radius:4px}.pick{display:flex;align-items:center;gap:16px;justify-content:flex-end;font-size:13px}.pick b{padding:6px 12px}
+.bar{position:absolute;bottom:0;left:0;width:100%;height:52px;background:#fff;border-top:1px solid #cdd7dc;box-shadow:0 -3px 9px #1829320c;display:grid;place-items:center;font-size:12px;color:#465d68}
+.before:after{content:"";position:absolute;right:8%;width:100px;height:43px;bottom:23px;border:2px solid #bd4324;border-radius:4px}
+.note{padding:14px 20px;color:#274952;font-size:14px}
+@media(max-width:1170px){.variant-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:730px){.version-list>div{grid-template-columns:1.2fr 1fr}.pair{grid-template-columns:1fr}.version-list small{text-align:right}.shead,.legend,.sfoot{font-size:12px;gap:9px;padding:13px}.shead .push{display:none}}
+@media(max-width:470px){.variant-grid{grid-template-columns:1fr}.pair{padding:14px 10px}.version-list>div{padding:13px 10px}.demo-input{text-align:left}}
+@media print{.variant-grid{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr 1fr}}
+
+.before .cal{top:71px}
+
+section img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #d9dce9;box-shadow:0 5px 18px #11172e0b}
+</style></head><body><div class="layout"><aside><a class="brand" href="#start"><i></i>前端审查工具</a><small>产品与技术设计　/　v0.4</small><nav><div class="navgroup">使用体验</div><a href="#s01"><span>01</span>审查流程与角色</a><a href="#s02"><span>02</span>工作台示意</a><a href="#s03"><span>03</span>桌面端与项目启动</a><div class="navgroup">覆盖与复核</div><a href="#s04"><span>04</span>目录与防漏清单</a><a href="#s05"><span>05</span>场景和模拟数据</a><a href="#s06"><span>06</span>热更新与原地复核</a><a href="#s07"><span>07</span>人工打钩规则</a><a href="#s08"><span>08</span>版本管理与基准</a><div class="navgroup">组件与问题</div><a href="#s09"><span>09</span>公共组件复用</a><a href="#s10"><span>10</span>截图标注与验修</a><a href="#s11"><span>11</span>ChatGPT 双向协作</a><div class="navgroup">存储与交付</div><a href="#s12"><span>12</span>本地记录与删除</a><a href="#s13"><span>13</span>架构与安全边界</a><a href="#s14"><span>14</span>首版范围与验收</a><a href="#s15"><span>15</span>产品边界与演进</a></nav></aside><main><details class="index"><summary>章节目录</summary><nav><div class="navgroup">使用体验</div><a href="#s01"><span>01</span>审查流程与角色</a><a href="#s02"><span>02</span>工作台示意</a><a href="#s03"><span>03</span>桌面端与项目启动</a><div class="navgroup">覆盖与复核</div><a href="#s04"><span>04</span>目录与防漏清单</a><a href="#s05"><span>05</span>场景和模拟数据</a><a href="#s06"><span>06</span>热更新与原地复核</a><a href="#s07"><span>07</span>人工打钩规则</a><a href="#s08"><span>08</span>版本管理与基准</a><div class="navgroup">组件与问题</div><a href="#s09"><span>09</span>公共组件复用</a><a href="#s10"><span>10</span>截图标注与验修</a><a href="#s11"><span>11</span>ChatGPT 双向协作</a><div class="navgroup">存储与交付</div><a href="#s12"><span>12</span>本地记录与删除</a><a href="#s13"><span>13</span>架构与安全边界</a><a href="#s14"><span>14</span>首版范围与验收</a><a href="#s15"><span>15</span>产品边界与演进</a></nav></details><header id="start">
+<div class="kicker"><span>PRODUCT DESIGN</span><span>评审稿 v0.4　 /　 2026.12.17</span></div>
+<h1>ViewPass · 前端审查工具</h1>
+<div class="subtitle">产品与技术设计</div>
+<p class="lead">打开一个网页项目，把零散的页面、弹层和操作状态排成一份能逐项走查的清单。重复组件只看有意义的差异。发现问题，直接圈图写下期望，交给 ChatGPT 协助修改，再对照同一现场亲自确认。</p>
+<div class="jump"><a href="prototype/index.html">从登录开始试用 <span>↗</span></a><a href="roadmap.html">功能排期 <span>↗</span></a><a href="#s11">ChatGPT 双向协作 <span>↘</span></a><a href="#devtools">开发者工具 <span>↘</span></a><a href="#s09">公共组件 <span>↘</span></a><a href="#s08">版本基准 <span>↘</span></a><a href="#s10">标注与验修 <span>↘</span></a><a href="#s12">本机记录 <span>↘</span></a></div>
+<div class="journey"><div><b>01</b>登录并选版本</div><div><b>02</b>选择模块</div><div><b>03</b>切换场景</div><div><b>04</b>原地复核</div><div><b>05</b>人工打钩</div></div><blockquote>
+<p><strong>版本决定</strong>　1.0 是单机桌面应用，审查对象限网页。采用 Electron、TypeScript、Node.js、React、最新稳定版 Ant Design 与 Vite。项目记录、审查记录、Git 对比及截图存成本地文件，无需业务服务器或数据库。进入工作台必须通过 ChatGPT 账号登录。1.0 的身份验证和 AI 协作只支持 ChatGPT。可在工作台主动发起任务，也可让获准的 ChatGPT 会话通过本地 MCP 领取任务。已登录的用户可以关闭两条 AI 协作路径，继续人工审查。本文是设计稿，案例、进度和目标均为示意。</p>
+</blockquote>
+</header><section id="s01"><div class="eyebrow"><span>SECTION　01</span><a href="#start">返回开头 ↑</a></div><h2>审查者的一轮工作</h2><p class="sub">把找路和准备数据交给工具，判断权留给人。</p><p><strong>设计目标是省掉“找页面、造数据、重复走流程、记住上次看到哪”四件事。</strong> 保留人观察对齐、留白、阅读节奏、动效与操作手感的时间。工具要让人随时知道自己正在看哪一版、还有哪些画面没看到，以及下一版为什么需要再看这里。</p>
+<h3>登录后进入工作台</h3>
+<p><a href="prototype/index.html">打开登录原型</a>　·　<a href="roadmap.html">功能排期表</a>　·　<a href="roadmap.md">排期 Markdown</a></p>
+<p><a href="prototype/index.html"><img src="prototype/login.png" alt="ViewPass 登录页和示例场景插画"></a></p>
+<p><strong>打开应用，先确认身份。</strong> 没有有效会话时只显示登录页。主按钮「Continue with ChatGPT」打开系统浏览器，用户在 ChatGPT 完成验证后返回桌面应用。没有游客、跳过、API Key 或其他 AI 登录入口。登录页仅使用内置插画，不能读取最近项目、目录、截图或问题摘要。</p>
+<ul>
+<li><strong>首次使用。</strong> 身份验证成功后进入工作台。无项目时显示「添加本地项目」，已有记录时提供「继续上次」。原型固定使用一个有历史数据的演示账号。</li>
+<li><strong>再次打开。</strong> 先验证受保护的会话。能确认身份仍有效时恢复该账号的工作台，未完成验证前不显示项目内容。没有有效身份且离线时留在登录页。网络中断期间，只有仍在有效期内的已验证身份可以继续本机操作。</li>
+<li><strong>拒绝与失败。</strong> 取消登录、身份验证失败或超时，都留在入口并允许重试。身份有效且未授权套餐时，进入工作台后仍能手工审查。额度不足只暂停有关推理请求。</li>
+<li><strong>退出和过期。</strong> 右上「ChatGPT → 退出登录」需确认。身份失效时自动锁定，无须等待用户操作。中止新请求、封存草稿、关闭本机 MCP 授权和被审页面，返回登录。重新验证同一账号后可继续原位置，不自动提交或重发。不同账号分别保存本机数据。</li>
+<li><strong>三类身份分别管理。</strong> ChatGPT 登录决定能否进入工作台。套餐授权决定工作台能否主动请求 AI。预览网页里的会员、访客等角色决定要检查的业务场景。登录不会自动上传代码和截图，也不会自动开启 MCP。</li>
+</ul>
+<h3>最短的一轮操作</h3>
+<ol>
+<li><strong>建记录。</strong> 选择本机项目与应用目录，通过 commit、分支或 tag 创建版本 B，按需选定基准 A。首页提供「继续上次」「审新提交」「只看待复核」三个入口。</li>
+<li><strong>排队。</strong> 自动按业务拆分，先处理跨页公共组件的可复用状态，再按页面检查剩下的部分。也可以按模块开始，随时点“共用”标记查看调用处。</li>
+<li><strong>一键抵达。</strong> 从右侧点「取消预约确认框」。工具准备已有预约的会员、打开预约弹窗、点击取消，停在确认框出现后。随时切换数据、交互状态与设备。</li>
+<li><strong>标问题。</strong> 看见错位，按标注快捷键冻结画面，圈选并输入一句预期。保存后直接进入下一项，或立即修复。截图、定位和场景信息自动附上。</li>
+<li><strong>修复和复看。</strong> 在编辑器手改，或在问题卡点「交给 ChatGPT」，核对材料后在工作台接收建议与补丁。工具在隔离副本重放场景，展示修前修后和受影响页面。人决定是否应用、是否通过，原地继续。</li>
+<li><strong>收尾。</strong> 处理未看、受阻和候选入口，再手动勾选模块。下一版只优先提醒新增、受影响、不确定和未解决事项。</li>
+</ol>
+<h3>产品取舍</h3>
+<p><strong>首页先展示下一件要做的事。</strong> 项目卡显示路径尾段、最近提交、上次停留场景、剩余项和受阻数。近期项目过多时按名称或路径搜索、置顶、归档。无记录时引导添加一个本地网页项目。已审完时提供「选新版本对比」，避免再次进入旧队列。</p>
+<p><strong>把等待和重复劳动移出主线。</strong> 模块归属、组件变体识别、截图准备可分批进行。未完成分析的区域明确写“仍在发现”，进入过的场景不因后台重排跳动。随时可用「先审现有清单」。修复任务与主队列分离，返回结果只增加提醒，不抢焦点。</p>
+<h3>四种工作习惯，共用一份目录</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>使用者</th>
+<th>工具默认展开什么</th>
+<th>看完能交给下一位什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="使用者">产品</td>
+<td data-col="工具默认展开什么">业务目录、关键入口、条件分支、空态文案、遗留问题</td>
+<td data-col="看完能交给下一位什么">明确哪些是预期行为、哪些需修改、哪些尚未覆盖</td>
+</tr>
+<tr>
+<td data-col="使用者">前端开发</td>
+<td data-col="工具默认展开什么">触发链、源码定位、命中的模拟请求、控制台、热更新状态</td>
+<td data-col="看完能交给下一位什么">一个能复现的场景、修前修后画面、待确认的修复提交</td>
+</tr>
+<tr>
+<td data-col="使用者">UI/UX 设计</td>
+<td data-col="工具默认展开什么">干净画布、同位置切换、端与语言、文本边界、动效回放</td>
+<td data-col="看完能交给下一位什么">指向具体元素的标注、预期样式或参考图、人工判断</td>
+</tr>
+<tr>
+<td data-col="使用者">测试</td>
+<td data-col="工具默认展开什么">未触发入口、条件字段、异常顺序、阻塞原因、重试和返回路径</td>
+<td data-col="看完能交给下一位什么">可重复执行的操作路径、问题记录、尚未覆盖的情形</td>
+</tr>
+</tbody></table></div>
+<p>这四个视图仅改变工具面板和排序。预览里的“会员、访客、只读用户”是另一组身份。切换审查视图不能悄悄改变业务数据或已有判断。</p>
+</section><section id="s02"><div class="eyebrow"><span>SECTION　02</span><a href="#start">返回开头 ↑</a></div><h2>工作台长什么样</h2><p class="sub">同一个窗口里，固定条件、看真实画面、定位遗漏。</p><h3>直接试用工作台</h3>
+<p><a href="prototype/index.html">打开 ViewPass 交互原型</a>　·　<a href="prototype/workbench.png">查看工作台全图</a>　·　<a href="prototype/compare.png">查看 R18 修复对比</a></p>
+<p><a href="prototype/index.html"><img src="prototype/workbench.png" alt="ViewPass 交互原型，课程目录审查工作台"></a></p>
+<p>原型从登录页开始。选择「Continue with ChatGPT」后点「模拟授权并进入工作台」，进入课程目录的续审位置。可以取消或模拟授权失败，重试时只采纳最新一次结果。使用虚构的「森屿学社」网页。桌面打开本地 HTML 即可体验，所有项目数据、截图定位、修复、ChatGPT、MCP、Git、热更新及开发者工具均为演示。无外发、无源码改写，刷新重置。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>想验证什么</th>
+<th>从哪里开始</th>
+<th>应观察到的结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="想验证什么">用户能否少找几个页面</td>
+<td data-col="从哪里开始">课程目录 → 切换空数据、加载中、加载失败 → 重试</td>
+<td data-col="应观察到的结果">预览停在所选状态，恢复后可以继续。切换场景本身不记通过</td>
+</tr>
+<tr>
+<td data-col="想验证什么">设计师如何提报</td>
+<td data-col="从哪里开始">「标注问题」→ 在画面拖出矩形 → 填写描述 → 保存</td>
+<td data-col="应观察到的结果">问题出现在右侧，能回到对应场景。未确认发送前只在本机</td>
+</tr>
+<tr>
+<td data-col="想验证什么">前端怎样复核 R18</td>
+<td data-col="从哪里开始">「问题」→ R18 → 交给 ChatGPT → 选择材料并试改 → 看差异</td>
+<td data-col="应观察到的结果">可丢弃候选或模拟应用。人工确认本地效果，固定提交记录仍然保留。对应 T28、T29、T43</td>
+</tr>
+<tr>
+<td data-col="想验证什么">测试如何查漏</td>
+<td data-col="从哪里开始">从右侧进入筛选抽屉、预约弹窗或公共组件，返回后逐项审查</td>
+<td data-col="应观察到的结果">进度按必查项更新。未看、受阻、待复核仍阻止完成，模块需手动勾选</td>
+</tr>
+<tr>
+<td data-col="想验证什么">如何减少换版的重复工作</td>
+<td data-col="从哪里开始">打开版本对比，切换基准，查看受影响项</td>
+<td data-col="应观察到的结果">变动原因可见，比较操作本身不改变当前版本进度</td>
+</tr>
+</tbody></table></div>
+<p>交互图中的桌面画布用浅灰底和点阵辨认预览边界，靛蓝表示当前选项与主动作，问题同时用图标和文字提示。工具栏和检查清单位于网页外，避免把工具的提醒误认成项目内容。原型展示的是一轮抽样，正式产品需按下文验证真实视口和完整的权限边界。</p>
+<p>下图以虚构的“课程预约演示站”为例，展示一个手机网页场景。预览区的数字、字段与样式只用于说明交互。任何被审项目都使用它自己的源码与样式。</p>
+<figure class="demo">
+<div class="mock-scroll">
+<div class="shell">
+<div class="sys"><div class="dots"><i></i><i></i><i></i></div>课程预约演示站 <em> / </em> b31e920f + 本地修改 03 <span class="push"></span><span class="lit">●　开发服务已更新</span></div>
+<div class="shellgrid">
+<div class="tree">
+<div class="panelname">业务模块</div>
+<strong>课程与预约</strong>
+<div class="mini"><i></i></div>
+<div class="numbers">已审 8 / 12　 ·　 剩余 4</div>
+<div class="pageitem">⌄　课程详情</div>
+<div class="node active">预约弹窗</div>
+<div class="node">取消确认</div>
+<div class="pageitem">⌄　课程目录</div>
+<div class="node">筛选抽屉</div>
+<div class="node">选课问卷</div>
+<div class="gap"></div>
+<div class="amber">◇　待确认入口　1</div>
+</div>
+<div class="canvas">
+<div class="conditions"><div class="scenarios"><span>核对中</span><span>无时段</span><span>失败</span><span>选时段</span><b>填写资料</b><span>提交中</span><span>···</span></div>
+<div class="conds"><span>会员</span><span>中文</span><span>390 × 844</span><span>长文本</span><span class="push"></span>重置　对照　<b class="lit">开发者工具</b></div></div>
+<div class="plane">
+<div class="paper">
+<div class="ph">预约试听课<span class="push"></span>×</div>
+<div class="cell">主题</div>
+<div class="swatches"><span>艺术设计</span><span>写作</span><b>摄影</b><span>其他</span></div>
+<div class="cell">备注（选填）</div>
+<div class="entry notes">我想了解第一次上课时需要准备什么材料，以及后续可预约的时间。</div>
+<div class="cell">上课方式</div>
+<div class="swatches"><span>到店</span><b>在线</b></div>
+<div class="focus"><div class="cell">接收课程通知的邮箱</div><div class="entry">member@example.invalid</div><div class="num">4</div></div>
+<div class="actions"><span>取消</span><b>提交预约</b></div>
+</div>
+</div></div>
+<div class="inspector">
+<div class="panelname">本轮模块范围</div>
+<div class="stat"><div><b>2</b>页面</div><div><b>2</b>弹窗</div><div><b>2</b>抽屉</div></div>
+<div class="line"></div>
+<strong>预约弹窗 · 当前表单</strong>
+<p>4 个逻辑字段　·　4 个可见</p>
+<div class="field">主题<span>4 选 1</span></div>
+<div class="field">备注<span>最多 1000 字</span></div>
+<div class="field">上课方式<span>2 选 1</span></div>
+<div class="field sel">④ 通知邮箱<span>待复核</span></div>
+<div class="line"></div>
+<div class="amber">R17　原位置待复核</div>
+<p>核对长文案下的输入框与底栏是否重叠。</p>
+<div class="lit">定位元素　　打开源码</div>
+</div>
+</div>
+<div class="systembottom">上一项　　 暂跳过　　 标问题　　 交给 GPT　　 受阻　　 撤销<span class="push"></span><b>本地复核并下一项　→</b></div>
+</div></div>
+<figcaption>图 01　桌面工作台布局示意。画面与进度为说明性样例，并非项目实测截图。</figcaption>
+</figure>
+
+<h3>四个区域各管一件事</h3>
+<ul>
+<li><strong>左边挑对象。</strong> 项目总览按业务排序，模块行显示页数、弹层数、已审数与阻塞数。进入后按“页面 → 入口 → 子弹层”展示。支持按路由、组件、字段文案搜索，筛选仅未看、仅变化、仅问题。跨模块共用入口显示引用，点完能返回原队列位置。</li>
+<li><strong>顶部选画面。</strong> 第一行列已命名业务场景，第二行是数据、身份、视口、主题、语言与缩放。短时间加载态可以暂停在响应返回前，另有「放行一次」「原速重播」。不可达组合置灰，解释缺哪个前提，并提供最近可达组合。</li>
+<li><strong>中间只看项目。</strong> 保留原导航、字体、主题、滚动容器和遮罩。默认居中适配，标出真实 CSS 视口与展示倍率。收起侧栏不改被测宽度。原尺寸放不下时平移或单独开窗。支持只看画面、检查元素、自由操作三种模式，圈注时冻结一张副本，避免遮住真实点击区。</li>
+<li><strong>右边防遗漏。</strong> 顶部按“模块 → 当前页 → 当前弹层”列总数。下方切换元素、场景缺口、问题、技术详情。点字段定位并短暂描边，点隐藏项先切到能显示它的场景。反向点选预览里的元素，显示定义位置、条件、其他出现处和检查记录。找不到的项提供「补录路径」。</li>
+</ul>
+<h3>右侧面板如何把人带到隐藏项</h3>
+<p>假设当前在预约的填写资料页，审查者点击右侧「尚未查看 → 取消预约确认框」。工具先提示将从“无已有预约”切到“会员已有预约”，有未保存的临时输入时允许暂存。随后准备相应数据并走到二次确认，不点最终确认按钮。右侧显示“课程详情 / 预约弹窗 / 取消确认”，可逐层返回。点「回到原项」恢复之前的填写资料场景和队列位置。仅浏览这条支线不会替原项打钩。</p>
+<h3 id="devtools">在审查页打开 Chrome DevTools</h3>
+<p><strong>1.0 内置 Chromium 开发者工具。</strong> 在预览上方点「开发者工具」，或者用 macOS 的 <code>⌘⌥I</code>、Windows 的 <code>F12</code> 或 <code>Ctrl+Shift+I</code>。这是工作台计划提供的快捷键。打开的是当前被审网页的 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/tutorial/application-debugging">Chromium DevTools</a>，可直接操作 Console、Elements 和 Network。无需另装或启动 Google Chrome。面板及功能以应用打包的 Chromium 版本为准。</p>
+<ul>
+<li><strong>从问题直接定位。</strong> 右键点击预览中的控件，选择「检查元素」。也可从右侧清单点「在 Elements 中查看」，自动定位可见实例。隐藏元素先还原场景。若一个字段对应多个实例，先让人选择具体位置。</li>
+<li><strong>保持画面尺寸。</strong> 默认独立窗口，标题显示项目、版本和场景。可选底部或右侧停靠。停靠空间不足时优先独立显示，保持被测视口与断点不变。允许专门测试窗口缩放，实际宽度变化时显示新尺寸，原条件对比暂停。</li>
+<li><strong>分清正在调试哪一页。</strong> 双栏比较时分别提供「调试基准版」「调试当前版」，同一时间只连接选中的一侧。静态截图没有运行中的网页，先点「打开实景」。切换目标时提示并结束旧连接，避免命令执行到上一页。</li>
+<li><strong>保留输入与操作。</strong> 调试时可在网页输入、触发请求、调试样式和查看热更新。控制台获得焦点时，输入、回车和命令历史由 DevTools 处理，不能误触审查快捷键。</li>
+</ul>
+<div class="table"><table>
+<thead>
+<tr>
+<th>面板</th>
+<th>直接解决的审查问题</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="面板">Elements · Styles · Computed</td>
+<td data-col="直接解决的审查问题">检查盒模型、实际生效样式、父容器裁切和层叠关系。可临时改 CSS，验证错位原因</td>
+</tr>
+<tr>
+<td data-col="面板">Console</td>
+<td data-col="直接解决的审查问题">查看网页的错误与警告，在选定网页执行 JavaScript，例如读取当前元素尺寸。宿主程序日志和 Node 权限不注入网页</td>
+</tr>
+<tr>
+<td data-col="面板">Network</td>
+<td data-col="直接解决的审查问题">查看请求时序、参数、响应和失败原因。工作台另列模拟规则命中情况，区分模拟失败和意外失败</td>
+</tr>
+<tr>
+<td data-col="面板">Sources · Application · Performance</td>
+<td data-col="直接解决的审查问题">在有源映射时定位源码并设断点，查看当前隔离会话的存储，记录卡顿、重排和动画表现</td>
+</tr>
+</tbody></table></div>
+<p><strong>示例。</strong> 打开 R18 的筛选抽屉，右键检查被挡住的日期按钮，在 Elements 里临时切换父容器的裁切样式。若按钮恢复可见，可以把原因和调试截图附在问题上。再由开发者或由 ChatGPT 提出补丁、开发者确认应用，按原条件重新打开抽屉，在干净预览下复核。临时修改不会自动写入源码、替换对照图或把问题记为已解决。</p>
+<h3>快速走查的细节</h3>
+<p><strong>一键下一项</strong>只前进。<strong>确认并下一项</strong>先可靠保存当前项的判断，再前进。底栏固定显示实际动作，例如「通过并下一项」「本地复核并下一项」「等待场景恢复」。审查打钩和前进快捷键只在工具栏拥有焦点时启用，输入法组字、表单编辑、弹窗交互、按键长按期间不触发。提供上一步、撤销和恢复上次位置。</p>
+<p>常规场景看一次即可完成，关键字段或操作可单独指定必查。用户可点「展开逐项检查」逐个过控件。支持每批 10 项、只预备下一项、自动跳过已完成项。临时跳过保留在队尾，不从分母消失。长页有顶部、中部、底部与固定栏的定位书签，滚动过只作为足迹。</p>
+<p><strong>设计师的快速检查。</strong> 一键隐藏所有标线，按住对照键短暂显示上一版同一滚动锚点。切换回当前版时保持焦点位置。动效看原速打开、关闭和切换过程，独立保存静态终帧。二期增加参考稿透明叠加、间距测量与多场景缩略图墙。缩略图只供选片，不能批量通过。</p>
+</section><section id="s03"><div class="eyebrow"><span>SECTION　03</span><a href="#start">返回开头 ↑</a></div><h2>怎样启动一个真实项目</h2><p class="sub">优先用项目自己的开发服务，按实际能力选择后备路径。</p><h3>桌面端优先，保留网页分享的可能</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>形态</th>
+<th>对日常审查的影响</th>
+<th>适合阶段</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="形态">纯网页</td>
+<td data-col="对日常审查的影响">访问方便。本地 Git、包管理器、进程和持久文件监听还需本地配套。目标页可能通过 <a target="_blank" rel="noopener noreferrer" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors">frame-ancestors</a> 限制嵌入</td>
+<td data-col="适合阶段">团队看脱敏报告</td>
+</tr>
+<tr>
+<td data-col="形态">浏览器工作台 + 本地 Node 服务</td>
+<td data-col="对日常审查的影响">可管理项目，安装较轻。用独立浏览器预览时要同步两个窗口，嵌入时需处理来源限制和焦点</td>
+<td data-col="适合阶段">只验证“场景能否快速打开”的技术试验</td>
+</tr>
+<tr>
+<td data-col="形态"><strong>Electron + React + Node.js</strong></td>
+<td data-col="对日常审查的影响">统一选目录、管理启动、打开编辑器和内嵌独立页面。代价是安装包、内存、签名更新和桌面安全维护</td>
+<td data-col="适合阶段"><strong>推荐首版</strong>，先适配 macOS，再按团队需要适配 Windows</td>
+</tr>
+</tbody></table></div>
+<p>业务逻辑、项目适配器与审查记录用 TypeScript 独立组织。Git、文件监听、MCP 和进程管理由本地 Node 层负责。工作台用 React 渲染。中央使用 Electron 的 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/api/web-contents-view">WebContentsView</a> 独立承载被审页面。项目自己的 React、Vue 或其他框架在其自己的运行环境执行。1.0 建议先深度适配 React + Vite 与 Next.js App Router，并识别原生控件和 Ant Design 包装。静态网页及其他能启动的框架可用通用网页模式、手工入口和录制路径。缺少源码位置、依赖图或独立预览时按项标记能力。</p>
+<h3>应用自身的技术约束</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>层次</th>
+<th>1.0 决策</th>
+<th>实施检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="层次">界面</td>
+<td data-col="1.0 决策">React + TypeScript。使用 <a target="_blank" rel="noopener noreferrer" href="https://ant.design/changelog-cn/">Ant Design 最新稳定版</a>，2026-12-17 核对为 <a target="_blank" rel="noopener noreferrer" href="https://github.com/ant-design/ant-design/releases/tag/6.7.4">antd 6.7.4</a></td>
+<td data-col="实施检查">Tree 展示目录，Tabs / Segmented 切场景，Form 编辑样本，Drawer 编辑问题，Modal 确认影响，Table 管理记录。优先复用组件和主题令牌，画布与标注按需自研</td>
+</tr>
+<tr>
+<td data-col="层次">构建</td>
+<td data-col="1.0 决策"><strong><a target="_blank" rel="noopener noreferrer" href="https://vite.dev/releases">Vite 最新稳定版</a></strong>，核对为 <a target="_blank" rel="noopener noreferrer" href="https://github.com/vitejs/vite/releases/tag/v8.4.4">8.4.4</a>。Vite 分别生成渲染端、主进程与预加载脚本产物</td>
+<td data-col="实施检查">开发时渲染端使用 HMR，主进程变化做可控重启。正式包从本地产物启动，禁用开发入口。按 <a target="_blank" rel="noopener noreferrer" href="https://vite.dev/guide/build">Vite 构建说明</a> 验证资源路径、代码分块及离线打开</td>
+</tr>
+<tr>
+<td data-col="层次">桌面交付</td>
+<td data-col="1.0 决策">Electron + Node.js。Vite 负责应用代码构建，<a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/tutorial/application-distribution">Electron 分发工具</a>负责把已构建产物封装、签名并生成安装包</td>
+<td data-col="实施检查">Node 内建模块、Electron 与本机依赖按目标环境处理。验证预加载桥、资源路径、启动和退出。首选 macOS 试点</td>
+</tr>
+</tbody></table></div>
+<p>版本号为本次核对快照。开发启动时再次核对 <code>antd@latest</code> 与 <code>vite@latest</code> 的稳定发布，排除预发布标签，确认 React、Node 和 Electron 兼容，锁定实际版本和依赖文件。遇到冲突先列兼容性证据，不悄悄降级。更新工作台不能改变被审项目的依赖、构建工具、CSS 或组件库。工具栏样式与页面完全分离。</p>
+<h3>接入向导的四个选择</h3>
+<ol>
+<li><strong>仓库与应用。</strong> 选根目录，解析工作区、锁文件、应用入口、包管理器与所需 Node 版本。多应用仓库必须选应用，保留共享包依赖。无 Git 可临时浏览，正式发起一轮审查时必须指定提交。</li>
+<li><strong>目标与基准。</strong> 展示提交摘要、时间、完整 SHA、当前分支和未提交差异。支持按提交、分支或 tag 新建独立版本，只读索引从固定提交读取。缺对象、子模块或大文件时列清单，不用当前工作区内容静默替代。</li>
+<li><strong>服务与数据。</strong> 展示检测到的命令、工作目录、端口、服务来源、Mock 覆盖、网络策略和退出时处置。先静态扫描，执行项目信任确认后才启动。缺依赖列出安装计划，不自动执行未知安装脚本。</li>
+<li><strong>预检。</strong> 检查实际响应的应用标识、版本来源、静态资源、热更新连接、首屏服务端请求和浏览器请求。生成能力卡片，如「预览可用 · 热更新待验证 · 预约写入已模拟 · 目录首屏缺数据」。允许先处理可用模块。</li>
+</ol>
+<h3>服务按能力选择</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>路径</th>
+<th>工具怎么做</th>
+<th>失败时怎么继续</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="路径">连接现有 dev</td>
+<td data-col="工具怎么做">用户选本机地址。核对根目录、监听进程和构建标识。已有 HMR 保持原链路。只分离连接，绝不杀原进程</td>
+<td data-col="失败时怎么继续">版本或服务端上游无法证实时仅允许安全的观察模式，不能形成提交验收。无法确认隔离时不自动访问业务页，另启受控服务</td>
+</tr>
+<tr>
+<td data-col="路径">托管项目 dev，默认推荐</td>
+<td data-col="工具怎么做">用匹配的 Node 和项目锁定的包管理器运行已选脚本。固定提交在独立副本，实时修复使用用户选定的编辑目录或其受控镜像。独立端口、缓存与日志</td>
+<td data-col="失败时怎么继续">端口冲突换端口，编译失败保留日志和旧画面标识。重启仅处理本工具创建的进程树</td>
+</tr>
+<tr>
+<td data-col="路径">内置 Node 服务</td>
+<td data-col="工具怎么做">静态 HTML/CSS/JS 原样托管，监听改动后替换样式或整页重载。标准 SPA 可选历史路由回退。兼容 Vite 工程使用项目依赖和配置启动 <a target="_blank" rel="noopener noreferrer" href="https://vite.dev/guide/api-javascript">Vite 开发服务器</a>，使用其 HMR</td>
+<td data-col="失败时怎么继续">只有构建产物时只能预览产物，源码变化需重新构建。缺少框架运行时或编译链时提示补适配，不能把 TSX 当静态网页</td>
+</tr>
+<tr>
+<td data-col="路径">框架适配器</td>
+<td data-col="工具怎么做">无 dev 脚本但有可识别的 Next 工程时，使用工程兼容的框架开发入口。保留 SSR、路由、中间件和样式链</td>
+<td data-col="失败时怎么继续">依赖私有插件、远程服务或定制启动逻辑时提示配置。可暂时只看结构目录，单独列出无法运行的场景</td>
+</tr>
+</tbody></table></div>
+<p><strong>“只预览这个模块”约束的是显示和加载范围。</strong> 默认启动一次整站所需运行时，只导航和预备选中模块的页面，避免复制 JSX、手工重画或逐页重新启动。只抽组件的隔离预览可供排错，缺父布局和真实触发路径时不计入整页确认。</p>
+<h3>为什么确定桌面端</h3>
+<p>举个实际例子，工具运行在 <code>localhost:4100</code>，项目运行在 <code>localhost:3200</code>。即使都在这台电脑上，端口不同也会触发<a target="_blank" rel="noopener noreferrer" href="https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy">同源策略</a>。父页面不能随意读取子页面 DOM。若项目设置了 <a target="_blank" rel="noopener noreferrer" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options">X-Frame-Options</a> 或限制嵌入来源，预览甚至可能无法放在 iframe 里。允许跨域请求不等于允许访问子页面。</p>
+<p>浏览器在用户授权后可通过<a target="_blank" rel="noopener noreferrer" href="https://developer.mozilla.org/en-US/docs/Web/API/File_System_API">文件系统接口</a>读写选定文件。管理本机 Git、启动和退出开发进程仍需本地程序，也可由<a target="_blank" rel="noopener noreferrer" href="https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging">浏览器扩展连接本地程序</a>。网页加 Node 同样可以热更新。选择桌面端的关键依据是<strong>同一个窗口里要有可交互的独立页面、可定位控件的检查面板和受控的本地进程</strong>。预览与工作台保持隔离，不能靠关闭浏览器安全策略实现互通。</p>
+</section><section id="s04"><div class="eyebrow"><span>SECTION　04</span><a href="#start">返回开头 ↑</a></div><h2>业务目录与防漏清单</h2><p class="sub">看得到的、尚未触发的、还无法证明的，分别列清楚。</p><h3>先让每个入口都有去处</h3>
+<ol>
+<li><strong>提取事实。</strong> 固定提交后读取路由约定、布局、导航、权限条件、动态参数、组件依赖、资源与翻译。目录中的 <code>[id]</code> 是一个路由模板，十个样本 ID 不应计成十页。同一路由多步骤向导按步骤列子场景，能独立完成任务且长期稳定的页签可人工提升为子页。</li>
+<li><strong>识别业务。</strong> 用导航分区、路由前缀、功能目录、共享实体与操作动词生成初分组。ChatGPT 结合允许提供的证据建议合并、拆分和命名。每项能展开「为什么在这里」。没有模型时照样有可用的初始树。</li>
+<li><strong>复核归属。</strong> 页面有一个主归属，可被其他流程引用。全局顶栏、登录门、通用确认等单列共享对象。拖动改名、锁定归属、标为别名和指定代表入口都记录为本项目规则。重扫先套人工规则，匹配冲突送待确认。</li>
+<li><strong>校准可达性。</strong> 按源码候选生成入口，结合已有测试步骤、隔离浏览器实测和人工录制验证。只看到了调用点时标「候选」，目标出现在正确状态才标「已复现」。目录下方始终有未归类、缺触发方式、运行时新发现和明确排除四个收件箱。</li>
+</ol>
+<h3>静态扫描与运行时观察要互相校对</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>容易遗漏的对象</th>
+<th>发现方法</th>
+<th>右栏应当怎么说</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="容易遗漏的对象">弹窗、抽屉、二次确认</td>
+<td data-col="发现方法">追踪组件包装、懒加载、函数调用、全局 store 与挂载宿主。观察打开前后整份文档的变化，包括挂在 body 的 Portal</td>
+<td data-col="右栏应当怎么说">“取消确认 · 在已有预约内触发 · 还未打开”</td>
+</tr>
+<tr>
+<td data-col="容易遗漏的对象">表单和选择</td>
+<td data-col="发现方法">合并 label、可访问名称、字段绑定、分组语义、实际可编辑节点。识别按钮组、日期、上传、富文本与自定义控件</td>
+<td data-col="右栏应当怎么说">“4 个字段，当前可见 4，主题有 4 个选项”</td>
+</tr>
+<tr>
+<td data-col="容易遗漏的对象">其他交互与内容</td>
+<td data-col="发现方法">按钮、链接、菜单、提示、折叠、页签、表格、分页、图片、图表、粘性区和状态反馈分组。可切换到完整 DOM 层级</td>
+<td data-col="右栏应当怎么说">“操作 3 项，提示 1 条，重复行 20 个实例”</td>
+</tr>
+<tr>
+<td data-col="容易遗漏的对象">条件与瞬态</td>
+<td data-col="发现方法">识别条件分支、权限、异步、悬停、焦点、失焦、校验、滚动和退出动画。保留已触发即消失的提示时间线</td>
+<td data-col="右栏应当怎么说">“失败提示出现过，缺少窄屏样本”</td>
+</tr>
+<tr>
+<td data-col="容易遗漏的对象">黑盒与缺口</td>
+<td data-col="发现方法">第三方跨域框、封闭 Shadow DOM、Canvas、运行时拼接路由和虚拟列表，标出可观察边界</td>
+<td data-col="右栏应当怎么说">“只看到外层容器，内部尚未核对”并允许手工补项</td>
+</tr>
+</tbody></table></div>
+<p><strong>计数规则。</strong> 页面总数按已确认的主页面去重。弹窗、抽屉各报定义数和入口数。同一确认框在两个宿主出现，显示 1 个定义、2 个入口，分别验证焦点和遮挡。弹窗内再开确认框记独立子入口。普通下拉菜单归浮层，不混进弹窗。表格重复行显示“1 种字段 × 20 个实例”，异常行另设场景。隐藏的原生代理输入不重复计数。</p>
+<p><strong>每页都能导出明细。</strong> 按“页面直属、各弹层内、全页去重”三列列字段、操作、提示及其他对象。字段按稳定业务标识归并，单选组算 1 个字段，选项另列。字段分别标“当前可见、在其他条件可见、待确认”，只读与禁用为附加标签。只统计已发现的对象，未知数量显示待核实。可点任何数字查看构成和来源。</p>
+<p><strong>补漏动作。</strong> 点「我还能打开一个弹窗」，临时开启录制，手动走一次，工具把点击、输入占位、网络条件和目标特征转为候选步骤。重置后重放成功再发布。失败保留原录像或截图及失败步骤，允许人工编写短说明。录制只收合成数据，敏感字段跳过。目录发生变化时保留前一版范围及新增原因。</p>
+</section><section id="s05"><div class="eyebrow"><span>SECTION　05</span><a href="#start">返回开头 ↑</a></div><h2>一个可复用的场景怎样产生</h2><p class="sub">预先准备数据和动作，把画面停在难以捕捉的瞬间。</p><p><strong>场景是一段能把真实页面带到指定时刻的操作。</strong> 包括从哪里进、用哪个身份、数据怎么返回、做什么动作、停在哪里、靠什么证明到了。只让加载完成后截一张图，会漏掉最容易错位的中间画面。</p>
+<h3>通用网页样例 · 课程与预约</h3>
+<p>下列两个页面、四个弹层属于一个假想演示工程，不对应任何客户仓库。浏览器能够显示的页面与具备源码分析、可重放场景的页面分开标记。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>页面与入口</th>
+<th>直接打开的场景</th>
+<th>人重点看什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="页面与入口"><code>/courses/demo</code> → 预约试听课</td>
+<td data-col="直接打开的场景">访客触发身份门、会员核对中、核对失败、已有预约</td>
+<td data-col="人重点看什么">文案、骨架与正式内容位置，错误时是否误露时段</td>
+</tr>
+<tr>
+<td data-col="页面与入口">预约弹窗 → 可用时段</td>
+<td data-col="直接打开的场景">正常、整个窗口无时段、本周无但后续有、时段读取失败</td>
+<td data-col="人重点看什么">时间按钮换行、跨周入口、空态图和重试位置</td>
+</tr>
+<tr>
+<td data-col="页面与入口">预约弹窗 → 填写资料</td>
+<td data-col="直接打开的场景">空表单、长备注、线上上课方式、提交中、提交失败</td>
+<td data-col="人重点看什么">四字段与选项的排列、禁用反馈、长输入、失败后值是否保留</td>
+</tr>
+<tr>
+<td data-col="页面与入口">已有预约 → 取消或改期</td>
+<td data-col="直接打开的场景">二次确认、关闭回原处、选新时段、确认改期</td>
+<td data-col="人重点看什么">两层遮罩、焦点返回、正文滚动。改期分支不应要求出现新预约的四字段</td>
+</tr>
+<tr>
+<td data-col="页面与入口"><code>/courses</code> → 筛选抽屉</td>
+<td data-col="直接打开的场景">有学科和语言、只有一种筛选组、无可筛选项时检查入口</td>
+<td data-col="人重点看什么">两组字段按条件出现，底部按钮、清除与关闭。某宽度只有行内筛选时记录差异</td>
+</tr>
+<tr>
+<td data-col="页面与入口">课程目录 → 选课问卷</td>
+<td data-col="直接打开的场景">课程类型、需求、语言三组选择按可选项变化，长选项，收起再开</td>
+<td data-col="人重点看什么">按钮组选中态、长文换行、底部或右侧抽屉、应用后回到列表</td>
+</tr>
+</tbody></table></div>
+<p>举例，核对预约时段与已有预约的请求可并行。只让时段接口返回空数组，仍可能看到“已有预约”。因此工具需显示<strong>正在决定画面的前置条件</strong>，能直接定位实际挡住目标的请求。</p>
+<h3>场景卡 S-07 · 提交中的手机预约表单</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>固定值与操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="项目">入口</td>
+<td data-col="固定值与操作">B 版，中文 <code>/zh/courses/demo</code>，会员 M01，390 × 844，固定测试日期与本地时区</td>
+</tr>
+<tr>
+<td data-col="项目">前置数据</td>
+<td data-col="固定值与操作">已有预约列表返回空集合。时段接口返回有效时区、开始和结束时间及可约标志，预置两个可选时段</td>
+</tr>
+<tr>
+<td data-col="项目">准备步骤</td>
+<td data-col="固定值与操作">打开预约，按指定开始时间选时段，选择在线，填合成邮箱与一段长备注</td>
+</tr>
+<tr>
+<td data-col="项目">停靠点</td>
+<td data-col="固定值与操作">发起模拟预约写入，请求在返回前暂停。观察提交按钮忙碌、字段禁用、弹窗仍可见。没有捕获预期请求则提示未到达</td>
+</tr>
+<tr>
+<td data-col="项目">人工操作</td>
+<td data-col="固定值与操作">检查底栏、焦点和加载标志。可按回车核对未重复发起，点「放行失败」检查提示和输入保留，点「重置」回到原停靠点</td>
+</tr>
+<tr>
+<td data-col="项目">恢复依据</td>
+<td data-col="固定值与操作">版本、入口、数据摘要、脚本版本、目标特征与步骤序号。恢复时从头建立新的模拟会话，只合成一次挂起请求，不重发真实写入</td>
+</tr>
+</tbody></table></div>
+<h3>Mock 编辑器应该让非工程师也能用</h3>
+<ul>
+<li><strong>一层选结果。</strong> 用“有数据、没有数据、保持加载、加载失败、仅部分失败、无权限、长文本、大量数据”切换。列出受影响区域，按页面、列表、弹窗分别覆盖。支持只有列表失败而页头正常。</li>
+<li><strong>二层改样本。</strong> 可视化编辑条数、缺字段、标题长度、金额位数、图片比例和语言。保存为团队命名样本的本地副本。新值未通过结构校验时保留上一个可用版本。故意构造异常契约需单列为负向用例。</li>
+<li><strong>三层改顺序。</strong> 前端或测试可配置请求方法、路径、查询参数、请求体关键值、第几次调用、延后、失败码、断网、重试及乱序。每一步显示哪个规则命中、哪些请求仍在等待。支持配置 A 先发后回，检查是否覆盖 B。</li>
+<li><strong>切换有界。</strong> 默认重置身份、存储、模拟状态和未完成请求。只有“连续流程”允许沿用上一步结果。新场景带独立运行编号，忽略旧返回。恰好遇到故障页面与特意构造故障页面必须可区分，未知请求不能自动降级成空数据。</li>
+</ul>
+<h3>“所有状态”怎样避免越做越多</h3>
+<p>保留三份清单。<strong>候选全集</strong>列出源码、运行观察、人工与模型提出的所有已知项。<strong>可复现清单</strong>列出已有数据和操作的项。<strong>本轮必查</strong>是人确认的入口与场景组合，可切换到所有已知有效组合逐个过。每份都能反查已知缺口及原因。</p>
+<p>例如 6 个状态 × 3 个宽度 × 2 种语言 × 2 个身份有 72 个原始组合。先剔除无效组合，保留理由。首轮每个可达入口至少有一个代表状态，逐条保留失败、权限和关键操作。其余按不同条件成对覆盖来推荐，长文本与窄屏、双层弹窗与键盘等高风险组合单列。完整模式不使用代表项替代已选组合。任何模式下都不把抽样展示为全覆盖。</p>
+</section><section id="s06"><div class="eyebrow"><span>SECTION　06</span><a href="#start">返回开头 ↑</a></div><h2>边改边看，修好再过下一项</h2><p class="sub">固定提交留底，本地修复可以边改边审。</p><h3>两种预览并存</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>比较项</th>
+<th>提交预览 B</th>
+<th>本地修复预览 W</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="比较项">显示标识</td>
+<td data-col="提交预览 B"><code>b31e920f · 固定提交</code></td>
+<td data-col="本地修复预览 W"><code>b31e920f + 本地修改 · 第 03 次更新</code></td>
+</tr>
+<tr>
+<td data-col="比较项">文件来源</td>
+<td data-col="提交预览 B">只读提交快照，独立缓存与可写构建目录</td>
+<td data-col="本地修复预览 W">选定的编辑目录、隔离镜像或基于 B 的专用可编辑副本</td>
+</tr>
+<tr>
+<td data-col="比较项">可以做什么</td>
+<td data-col="提交预览 B">看原状、复现问题、形成该版本的人工结论</td>
+<td data-col="本地修复预览 W">打开编辑器、保存、热更新、本地打钩后继续</td>
+</tr>
+<tr>
+<td data-col="比较项">进度归属</td>
+<td data-col="提交预览 B">绑定 B 和实际预览环境</td>
+<td data-col="本地修复预览 W">绑定 W 的内容指纹及演进记录，绝不回写 B</td>
+</tr>
+</tbody></table></div>
+<p><strong>默认路径。</strong> 当前编辑目录以 B 为基础时，显示已有修改范围，用户可以在原编辑器工作。需要更强隔离时，仅将允许的源码变更单向同步到预览镜像，排除私密配置与生成文件。若当前分支与 B 不一致，提供独立可编辑副本并明确编辑器实际打开的目录。工具不擅自切分支、覆盖原文件、提交或清理修改。</p>
+<h3>一处错位从发现到复核</h3>
+<figure><div class="ribbon">
+<div><span>01　固定提交 B</span><strong>记录问题 R17</strong><p>圈选错位区域，保存现场。打开编辑器，开始修复。</p></div>
+<div><span>02　本地修复 W</span><strong>原地复核并前进</strong><p>保存后热更新或重放。人确认画面，记录本地进度。</p></div>
+<div><span>03　新提交 C</span><strong>核对证据再关闭</strong><p>匹配修复与场景，人工确认新提交，旧版历史保留。</p></div></div><figcaption>图 02　同一个问题的三份记录。W 的本地确认不能改写 B。</figcaption></figure>
+<p>示例 R17 为假设问题。手机预约弹窗里，通知邮箱标签换行后挤住了提交按钮。圈注时记下滚动锚点、表单值模板、设备、字体条件和原画面。修改样式后，工具停在同一个控件附近，允许按住对照键查看修前状态。人确认修好即可本地打钩，继续看下一页，提交前无需来回重新找这个弹窗。</p>
+<ol>
+<li><strong>保存即标旧。</strong> 文件监听合并连续保存事件，创建更新序号。待更新、编译中、恢复中时保留上次画面并标“旧画面”，停用通过动作。保存与点击同时发生时校验记录的序号与文件指纹。</li>
+<li><strong>优先原位更新。</strong> 复用项目 HMR。CSS 变更尽量保持输入、滚动和弹窗。根据框架事件、浏览器实际应用的资源和目标状态判断是否到位。只收到文件变更、WebSocket 心跳或 HTTP 200 不足以证明新代码已显示。</li>
+<li><strong>需要时重放。</strong> <a target="_blank" rel="noopener noreferrer" href="https://nextjs.org/docs/architecture/fast-refresh">Next.js Fast Refresh</a> 在某些变更下会整页刷新。若弹窗卸载、路由变更、身份丢失或目标字段消失，在新隔离会话按已存场景恢复。无法确认新版本时触发受控重载并核对版本。没有可靠版本依据则只允许观察。</li>
+<li><strong>保护临时操作。</strong> 自由操作产生的新输入不一定在原场景中。热更新前持续记录获准的合成值和动作。整页重载后提供「恢复临时步骤」「回到标准样本」，无法恢复的值明确提示。切换场景前可另存临时样本。</li>
+<li><strong>确认才前进。</strong> 目标重新匹配后显示“第 03 次更新已到位”。由人判断是否修好，工具只核实到达。若修的是共享样式，其他已审且受影响的项加入待复看，当前位置不跳走。只影响当前项时不清空全模块。</li>
+<li><strong>提交后核对。</strong> 选择新提交 C，匹配 W 的源码、依赖、样本和环境。完全一致的本地复核可并排提供证据，用户确认后转入 C。不同或未知时重跑并人工重看。问题保留原始 B 记录，不能凭提交消息自动关闭。</li>
+</ol>
+<h3>出错时如何保护体验</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>情况</th>
+<th>用户看见的反馈与恢复动作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="情况">连续保存两次，旧编译后到</td>
+<td data-col="用户看见的反馈与恢复动作">只接受最新更新号的结果，丢弃旧回执。热更新来源不明则完整重载</td>
+</tr>
+<tr>
+<td data-col="情况">编译失败、服务退出、端口改变</td>
+<td data-col="用户看见的反馈与恢复动作">固定在此项，保留最后一帧及错误摘要。修好后自动重连或手动重试，不跨到下一项</td>
+</tr>
+<tr>
+<td data-col="情况">选择器失效或场景不再成立</td>
+<td data-col="用户看见的反馈与恢复动作">指出第几步、原期望、当前画面。支持重新指认元素，另存新路径，旧路径可追溯</td>
+</tr>
+<tr>
+<td data-col="情况">改了依赖、启动配置或服务端数据</td>
+<td data-col="用户看见的反馈与恢复动作">提示需要重启或重建，保护编辑内容，重放后再允许复核</td>
+</tr>
+<tr>
+<td data-col="情况">修复使原问题消失也使入口消失</td>
+<td data-col="用户看见的反馈与恢复动作">显示“目标不存在，需确认设计变更”，不将消失判为已修复</td>
+</tr>
+</tbody></table></div>
+</section><section id="s07"><div class="eyebrow"><span>SECTION　07</span><a href="#start">返回开头 ↑</a></div><h2>怎样打钩，怎样证明没有漏看</h2><p class="sub">打开过、已审过和审查通过是三种不同的事实。</p><p><strong>人工单元</strong>由“页面及触发入口 × 场景及样本 × 必查显示条件”确定。角色、步骤和交互路径有差别时分别列项。字段清单负责提醒，只有显式设为必查的子项会阻止当前项完成。鼠标划过、停留时长、模型推荐和自动检查通过都没有签核权。</p>
+<h3>以一轮 12 项为例</h3>
+<div class="meters"><b>本轮 12 项</b><span>通过 6</span><span>有问题 2</span><span>未看 2</span><span>受阻 1</span><span>复核 1</span></div><div class="meterbar"></div><div class="table"><table>
+<thead>
+<tr>
+<th>当前结果</th>
+<th>数量</th>
+<th>计入已审</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="当前结果">人工通过</td>
+<td data-col="数量">6</td>
+<td data-col="计入已审">是</td>
+<td data-col="下一步">可撤销或重开</td>
+</tr>
+<tr>
+<td data-col="当前结果">已审有问题</td>
+<td data-col="数量">2</td>
+<td data-col="计入已审">是</td>
+<td data-col="下一步">带问题编号，等待复核</td>
+</tr>
+<tr>
+<td data-col="当前结果">未看，含暂跳过</td>
+<td data-col="数量">2</td>
+<td data-col="计入已审">否</td>
+<td data-col="下一步">进入剩余队列</td>
+</tr>
+<tr>
+<td data-col="当前结果">无法打开</td>
+<td data-col="数量">1</td>
+<td data-col="计入已审">否</td>
+<td data-col="下一步">补数据或修复预览</td>
+</tr>
+<tr>
+<td data-col="当前结果">变化后待复核</td>
+<td data-col="数量">1</td>
+<td data-col="计入已审">否</td>
+<td data-col="下一步">重新确认，历史判断保留</td>
+</tr>
+</tbody></table></div>
+<p>显示 <strong>已审 8/12，人工通过 6/12，有问题 2，剩余 4</strong>。另有 1 个待确认入口时单列，不能藏在进度条里。若它新增为 1 个必查项，范围变成 13，显示新增原因，之前 8 项保持。发现一个新字段只更新该项的清单，除非它是新的必查条件。</p>
+<h3>打钩规则</h3>
+<ul>
+<li><strong>本项。</strong> 「通过」与「有问题」互斥。受阻可带原因和现场信息单独保存。重复点击只记一次。撤销保留历史记录。报问题后可继续看，修复者可标记待复核，只有人能确认修复。</li>
+<li><strong>本模块。</strong> 系统永远不自动打钩。未看、受阻、待复核或未处理候选存在时，可「暂停」或「结束本轮并列出遗留」，不可显示绿色完成。已审完且仍有问题时，可勾「已审完，仍有问题」。无未决项和开放问题后才显示「已审完，全部通过」。</li>
+<li><strong>排除和抽样。</strong> 无效组合、已移除、条件等价、暂不覆盖分别记录理由、负责人、适用版本和证据。排除改变范围版本，显示原数和排除数，不能算通过。关键场景的豁免在报告中保留，不能据此标为全量通过。</li>
+<li><strong>新发现。</strong> 完成后新增可达弹窗、必查项或变更证据，重开受影响模块并标出增量。人工已完成的其他项保持。沿用项、当前版实审项和本地复核分栏显示。</li>
+<li><strong>多人。</strong> 首版允许一个人在本机完成整轮，角色视图无需多人签字。后续多人模式可选各角色分别确认。同项有通过和问题两种结论时保留两份记录，显示冲突和责任人，处理前不汇总为通过。</li>
+</ul>
+<p><strong>多轮统计示例。</strong> 新版仍有 12 项，其中 9 项满足沿用条件，3 项需复看。看完两项时显示“本轮实审 2/3 · 沿用 9 · 剩余 1”。将第三项标为受阻后仍不能勾选模块。上次已审但有问题的条目单独保留，直到逐个核实。</p>
+<h3>一张问题卡要能把别人送回同一现场</h3>
+<p>问题卡保存项目、提交与本地指纹、入口、场景、视口、缩放与语言、主题、样本版本、滚动锚点、操作步骤、脱敏截图和圈注。人补“实际、期望、影响范围、优先级”。文字与矩形同时锚定元素和图像坐标，元素丢失仍能看到原图。问题可关联多入口，修复后各入口独立复核。</p>
+<p>「复制复现链接」只带本机记录 ID，打开时校验项目归属。首版可导出脱敏 HTML 报告及结构化场景包，导入先核对项目与提交，不自动执行脚本。本地链接不会公开发布，另一台机器需手动导入记录并重新绑定项目。</p>
+</section><section id="s08"><div class="eyebrow"><span>SECTION　08</span><a href="#start">返回开头 ↑</a></div><h2>项目、独立版本与比较基准</h2><p class="sub">让每一个复核提醒都能说清原因。</p><p><strong>一个项目拥有多个版本，每个版本有独立的目录、审查轮次、问题、截图、进度与结论。</strong> 项目可指定一个默认基准，所有对比同时保存双方版本的身份。基准由用户选择，不能随着最新提交或签核状态自动漂移。</p>
+<figure><div class="sample"><div class="shead">课程预约演示站 <em>/</em>版本管理 <span class="push"></span><span>＋ 新建版本</span></div><div class="version-list">
+<div><strong>V01　春季版</strong><small>Tag · v1.0.0</small><code>a80c1f41</code><b>★ 默认基准</b></div>
+<div><strong>V02　改版候选</strong><small>分支 · feature</small><code>b31e920f</code><span>审查中</span></div>
+<div><strong>V03　调整日期面板</strong><small>提交 · c7d392be</small><code>c7d392be</code><span>未开始</span></div>
+</div><div class="sfoot"><span>默认比较　<b>V01 → V03</b></span><span>临时比较　<b>V02 → V03</b></span><span>历史对比　2 条</span></div></div>
+<figcaption>图 03　同一项目的三份独立版本记录。换一个临时对比对象不会改变星标基准。</figcaption></figure>
+<h3>新建版本的交互</h3>
+<ol>
+<li>在某个项目下点「新建版本」，选择 <strong>Commit ID / 分支 / Tag</strong>。支持粘贴 SHA、搜索本地提交摘要、选择本地分支或已缓存的远端跟踪分支、筛选标签。展示提交时间、摘要和实际指向。默认离线读取，不自动 fetch、切换分支或拉取代码。</li>
+<li>将来源解析到唯一 commit。短 SHA 不唯一、引用不存在、标签无法指向提交、浅克隆缺对象、源码不完整时给出原因。支持附注标签和轻量标签，保留原始引用与解析结果。保存前如引用已移动，展示变化供重新选择。</li>
+<li>输入显示名和备注，预览同提交的已有版本。确认后生成独立版本 ID，写入项目 ID、来源类型与原始值、完整提交 ID、树摘要、创建时间、样本配置和运行环境。列表仅缩写展示提交 ID，支持复制完整值。</li>
+<li>同一提交可分别建“设计验收”和“回归复核”，名称可修改，进度不共享。只有明确选择「复制配置」才复制选定场景与环境初值，不复制通过状态。新提交创建新版本，禁止原地替换版本所绑定的 SHA。</li>
+<li>进入版本后，顶栏始终显示项目、版本名、来源、固定提交和本地修改标记。运行中切换版本，保存当前位置并隔离上个版本的进程、缓存、请求和模型任务。重新进入仍回到该版上次停留处。</li>
+</ol>
+<p><strong>分支移动示例。</strong> V02 保存时 feature 指向 b31e920f。第二天它指向 c7d392be，V02 仍显示 b31e920f，旁边只提示「分支有更新，可另建版本」。移动标签同理。用户从新提交建 V03，原版本的截图、问题与完成勾选保持原样。热更新产生的 W 是某版本下的本地快照，只有选定提交才能新建正式版本。</p>
+<h3>独立记录的边界</h3>
+<p><strong>项目 → 版本 → 审查轮次 → 检查项 → 人工记录</strong>。一个项目可有多个版本，一个版本可多次审查。项目只保存默认基准版本 ID。每轮独立保存目标版本 ID、实际使用的基准版本 ID、对比记录 ID 和当时的范围。多个版本可以引用同一份只读图片或代码索引以节省空间，但不能共用可变的判断记录。版本改名不改变 ID。</p>
+<p><strong>跨版追踪问题。</strong> 例如 V02 的 R18 仍未修复，V03 复查时创建关联的验证记录。V03 验修通过后，时间线显示“在 V03 确认修复”。打开 V02 仍看到当时的原图和问题，不会因为新版本已经通过而改变旧版结果。切基准不会重写项目历史。</p>
+<h3>基准的四条规则</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>预期</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="操作">指定基准</td>
+<td data-col="预期">每个项目可有零或一个基准。任一有效提交版本均可选。尚未审完的基准可用于技术比较，界面明确提示其审查状态。只有已人工通过的具体条目可以作为沿用候选</td>
+</tr>
+<tr>
+<td data-col="操作">对比新版本</td>
+<td data-col="预期">默认“基准 → 当前”。没有基准时提供选择或全量审查。当前就是基准时提示选择另一目标。只比较同一项目下两个独立版本，可交换方向</td>
+</tr>
+<tr>
+<td data-col="操作">临时自选两版</td>
+<td data-col="预期">V02 → V03 可与 V01 → V03 并存。方向、版本 ID、提交、环境、算法、摘要和差异明细分别保存。两个版本即使 SHA 一样也可比较样本、展示与审查状态</td>
+</tr>
+<tr>
+<td data-col="操作">切换或删除基准</td>
+<td data-col="预期">显示将影响的后续默认选择。已有对比和进行中轮次保持原引用。删除基准先要求改选或清空，不偷偷指向最新版。恢复旧版本不抢占新基准</td>
+</tr>
+</tbody></table></div>
+<p><strong>三类差异单独呈现。</strong> 代码差异按文件、模块、组件和依赖看。画面差异看同场景的两个版本。审查差异看新增、已处理、仍未解决、未覆盖与沿用项。没有共同场景时可看代码与范围差异，画面明确写“缺少对应样本”。同代码但配置不同不能推断画面一致。</p>
+<p><strong>历史可用性。</strong> 固定 SHA 不保证本地永远有对应 Git 对象。记录保存时提供「保留离线源码快照」选项，说明额外磁盘与敏感内容风险，默认仅存必要清单、摘要和证据。提交被清理或源目录失联时，仍可看历史报告和已存截图，重新运行需重新关联并校验来源。</p>
+<p>实现时依据 <a target="_blank" rel="noopener noreferrer" href="https://git-scm.com/docs/git-rev-parse">Git 对象解析</a> 与 <a target="_blank" rel="noopener noreferrer" href="https://git-scm.com/docs/git-diff">两端差异</a> 处理版本。保存时校验引用类型和唯一提交，比较时以保存的两个端点为准。</p>
+<h3>为什么只对比页面文件会漏项</h3>
+<p>假设 A 版有独立课程说明页，B 版把内容改成通用弹窗。两版均为虚构示例。单看路由数量似乎少审一页，实际上需要关注多个调用位置。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>变化证据</th>
+<th>工作台应该发生什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="变化证据">删除 <code>/courses/:id/guide</code> 路由</td>
+<td data-col="工作台应该发生什么">旧页进入“已移除”。保留历史问题，核实旧链接与返回行为</td>
+</tr>
+<tr>
+<td data-col="变化证据">新增课程说明弹窗，挂到全局容器</td>
+<td data-col="工作台应该发生什么">提示可能的页面迁移，人工确认关联。生成长内容、打开、滚动、关闭、焦点恢复等项</td>
+</tr>
+<tr>
+<td data-col="变化证据">课程卡片、预约页、个人中心均能打开</td>
+<td data-col="工作台应该发生什么">弹窗正文按组件变体审查。三处检查各自的触发、遮挡与恢复。旧问题不能因路由消失自动关闭</td>
+</tr>
+<tr>
+<td data-col="变化证据">同时修改全局间距和抽屉断点</td>
+<td data-col="工作台应该发生什么">单列可能受影响的其他页面，解释依据与抽样范围。存在未知依赖时保留人工扩展入口</td>
+</tr>
+</tbody></table></div>
+<h3>保存对比记录</h3>
+<p>在「版本对比」选择同一项目下的任意两个本地提交，预览方向、分支关系和纳入的应用，再保存可命名的对比。允许复制对比后替换目标，原记录保留。支持按模块过滤、按影响原因展开、导出和删除。一键「据此开始复审」生成引用此对比的独立轮次。若加入未提交修复，明确显示本地快照编号与摘要。删除对比记录不操作 Git。</p>
+<h3>如何生成“只看变化”队列</h3>
+<ol>
+<li><strong>比较两个明确端点。</strong> 默认取该项目人工指定的基准版本，允许本次临时另选。记录比较方向。没有基准且不指定比较对象时即全量。非祖先、合并或历史改写时提示关系，仍以选定两棵文件树为准。缺任一快照不出“无变化”结论。</li>
+<li><strong>为两版都建图。</strong> 页面、布局、组件、入口、条件、样式、令牌、字体、图标、翻译、接口、样本和操作脚本建反向引用，补运行时使用证据。旧图找删除影响，新图找新增影响。全局 CSS、按字符串加载和外部配置无法确定时扩大提示范围。</li>
+<li><strong>匹配对象。</strong> 优先用项目稳定 ID 和人工映射，再按路由模板、调用上下文、语义及结构找候选。文件行号和易变 CSS 类名只用于定位。重命名、拆分与合并存在歧义时请人确认，保留历史关系。</li>
+<li><strong>分层推送。</strong> 默认队列依次包含开放问题、直接变化、新增、依赖影响、范围不明和本地待复核。删除项单列。明确无关的项折叠在「沿用上版」，始终可一键展开全量。每项给出一条可读解释，如“选课问卷使用了已修改的筛选抽屉样式”。</li>
+<li><strong>严格沿用。</strong> 只沿用先前已通过、对象唯一对应、相关代码依赖与环境指纹相符、数据和检查规则未变、无开放问题的项。指纹缺失、推测等价或仅截图相同均不自动沿用。版本变化的比较指纹按受影响输入计算，不拿不同提交的整库 SHA 直接判全部失效。</li>
+</ol>
+<h3>对照也要说明可比性</h3>
+<p>将旧版与新版锁在相同视口、语言、字体、时区、主题、样本和操作位置。推荐先快速闪切，再上下或左右并排。滚动按语义锚点同步。任一侧无法重建、接口不兼容、字号环境不同、参考图过期时标注“条件不同”，可分别查看，停用误导性的精确像素结论。新旧版可串行保存同条件截图，资源充足才同时启动两套服务。</p>
+</section><section id="s09"><div class="eyebrow"><span>SECTION　09</span><a href="#start">返回开头 ↑</a></div><h2>公共组件怎样少审几遍</h2><p class="sub">相同变体集中看，特殊环境回到页面看。</p><p><strong>把组件内部和它在页面里的表现分开判断。</strong> 一个日期选择器出现在 12 页，可以集中看日期面板、禁用态和校验样式。放进窄栏会不会被挤压、抽屉里会不会裁切、最后一行的弹层能否点到，要回到对应页面确认。</p>
+<h3>从页面进入，也能从组件开始</h3>
+<ul>
+<li><strong>页面视图。</strong> 右栏的控件行显示「共用 · 12 页」。点开查看定义、当前变体、出现位置、其他页面缩略图和既有问题。默认不把标记叠在实际画面上。按住高亮键才显示组件边界。</li>
+<li><strong>组件视图。</strong> 从项目首页进入「公共组件」，按引用页面数、最近修改、未审变体或问题数排序。左边组件树，中间原组件画布，右边列出变体和真实调用处。支持按状态或不同宽度并排，修改预览属性后可另存样本。</li>
+<li><strong>双向跳转。</strong> 从组件打开任一使用位置，自动恢复页面和弹层，定位真实实例。按「返回组件」回到原变体与滚动位置。发现只在某处出现的问题，点「单列此处」，取消该处的等价关系。</li>
+</ul>
+<figure><div class="sample"><div class="shead">公共组件 <em>/</em> 日期范围选择器 <span class="push"></span>1 个定义 · 12 页 · 16 处调用</div>
+<div class="variant-grid"><div><b>默认</b><div class="demo-input v0">开始日期　→　结束日期</div></div><div><b>已选</b><div class="demo-input v1">03.12　→　03.18</div></div><div><b>禁用</b><div class="demo-input v2">03.12　→　03.18</div></div><div><b>错误</b><div class="demo-input v3">03.18　→　03.12</div><small>开始日期晚于结束日期</small></div></div>
+<div class="host-title">页面中的使用位置　·　16 处</div>
+<div class="host-rail"><span></span><span></span><span></span><span></span></div>
+<div class="legend"><span>普通筛选栏　10</span><span>窄抽屉　3</span><span>表格末行　2</span><span>未知　1</span></div>
+<div class="sfoot"><span>确认内部变体</span><span>→　浏览调用处缩略图</span><span>→　复看特殊布局和未知项</span></div></div>
+<figcaption>图 04　同一组件的四个内部状态。底部按页面环境分组，特殊容器有独立的复核项。</figcaption></figure>
+<h3>用一个有数字的例子解释“审一次”</h3>
+<p>同版本、同主题与同组件实现下，一处静态调用可能在循环中渲染出几十个实例。上图的 16 处是调用位置，4 种是内部变体，两者不能直接相加当作已审页面数。评审者先确认 4 个内部样本，随后集中扫一遍 16 处页面局部图和必要的上下文。相同的 10 处普通栏可选一个做深入操作，3 处窄抽屉、2 处表格末行和 1 处未知项逐个核实。</p>
+<p>这个例子把<strong>同一个内部细节重复点开 16 次</strong>改成<strong>4 次内部状态走查和一次调用处浏览</strong>。弹层定位、交互语义或关键风险不等价的地方仍需操作。报告分别写“本人确认、复用已审结论、宿主页待看”，不自动把 12 页标绿。全量模式允许逐实例查看。</p>
+<h3>如何判断是否共用</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>判断层</th>
+<th>证据</th>
+<th>可复用的结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="判断层">定义</td>
+<td data-col="证据">项目、包、模块、导出符号、源码引用。追踪别名、转导出、高阶包装和同名组件</td>
+<td data-col="可复用的结论">识别同一组件。长得像或名称相同只能建议关联</td>
+</tr>
+<tr>
+<td data-col="判断层">内部变体</td>
+<td data-col="证据">实现与样式摘要、有效参数、插槽结构、交互状态、主题、语言、权限、文本长度类别、组件实际宽度</td>
+<td data-col="可复用的结论">人确认同条件后复用相同检查点。长文本与短文本、只读与可编辑分别列出</td>
+</tr>
+<tr>
+<td data-col="判断层">宿主环境</td>
+<td data-col="证据">父级布局、容器查询、溢出、层叠、滚动、定位锚点、弹层挂载位置、交互回调</td>
+<td data-col="可复用的结论">只提示环境相似。关键动作、焦点和业务语义由实际宿主证明</td>
+</tr>
+<tr>
+<td data-col="判断层">运行实例</td>
+<td data-col="证据">路由、调用位置、列表行、复现步骤与运行时节点</td>
+<td data-col="可复用的结论">去重重复行，保留首行、末行、异常行。找不到稳定标识时不沿用</td>
+</tr>
+</tbody></table></div>
+<p>跨页或两个以上不同业务入口使用同一实现时自动收录，允许人补标、忽略库内部节点、合并别名、拆开包装组件。项目级组件优先，框架底层按钮默认折叠。源码依赖与实际渲染不一致时显示两种证据和缺口。抽样候选旁给出“相同点、差异、尚未证明”。</p>
+<h3>怎么单独看真实组件</h3>
+<ol>
+<li>先找工程已有组件示例、Storybook 场景或测试夹具，记录实际版本与来源。</li>
+<li>若能独立加载，在隔离副本生成临时挂载入口。使用原组件、原始全局样式、字体、语言、主题、路由和数据提供器。支持控制宽度、背景、属性和状态。组件挂到文档根部的浮层也要显示。</li>
+<li>依赖复杂或缺少提供器时，从已到达页面提供「原位聚焦」。保留周围留白和溢出区域，标“宿主实景”。裁切图标“静态局部”，不能替代可交互预览。完全无法到达时提供补录入口。</li>
+</ol>
+<p><strong>变更传播。</strong> 改公共实现或令牌，列出受影响变体和宿主。改某页面的父容器，仅重开该位置及其相关布局。发现变体误合并时撤销复用、保留历史并重开被影响的检查项。每个组只保留一条公共问题，可为不同位置附加例外和复核结论。</p>
+</section><section id="s10"><div class="eyebrow"><span>SECTION　10</span><a href="#start">返回开头 ↑</a></div><h2>在网页上标问题，回到原处验修</h2><p class="sub">圈下问题，保留现场，用同样的条件再看一次。</p><p><strong>最短提报路径是圈一下、说一句、保存。</strong> 不强迫审查者先填写缺陷类型、组件名、复现步骤和责任人。工具先保住现场，之后可以继续审、自己改，或授权 ChatGPT 协助修复。</p>
+<h3>问题 R18 · 窄抽屉里的日期面板被裁切</h3>
+<figure><div class="sample compare"><div class="shead">R18　日期选择器被裁切 <span class="push"></span>390 × 844　·　同一数据</div>
+<div class="pair"><div><b>提报时 · V02</b><div class="scene before"><div class="cal"><strong>选择日期范围</strong><div class="week"><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span></div><div class="pick"><span>取消</span><b>确认日期</b></div></div><div class="bar">筛选抽屉　 /　 固定底栏</div></div><small>底栏挡住确认键，圈选区域标红</small></div><div><b>修复候选 · W03</b><div class="scene fixed"><div class="cal"><strong>选择日期范围</strong><div class="week"><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span></div><div class="pick"><span>取消</span><b>确认日期</b></div></div><div class="bar">筛选抽屉　 /　 固定底栏</div></div><small>确认键已露出，待检查焦点和实际点击</small></div></div>
+<div class="note">期望　两个操作完整可见，其他调用页的位置不变。</div>
+<div class="sfoot"><span>对照代码</span><span>原位尝试</span><span>仍有问题</span><span>应用后复核</span></div></div>
+<figcaption>图 05　标注与修复对照示意。保留原截图，不让修后效果覆盖问题现场。</figcaption></figure>
+<p>第 06 节 R17 为预约表单的另一个问题，与本例分别跟踪。</p>
+<h3>录入与定位</h3>
+<ol>
+<li><strong>捕捉。</strong> 点工具栏「标注」或使用可配置快捷键。对悬停提示、焦点、打开的下拉框与短时提示，先捕捉预览帧再转移工具焦点。提供倒计时截取、视口、元素、局部和长页截取。长页拼接遇到固定栏时同时保留原始视口作为依据。</li>
+<li><strong>表达。</strong> 点选元素、框选区域、箭头、序号、文字与遮盖。文字支持自由描述和选填“期望、程度、范围”。同一截图可以标多处，生成不同问题或一组关联点。允许直接粘贴截图，外来截图需标注来源，缺少定位信息时不能冒充可自动复现。</li>
+<li><strong>自动补充。</strong> 绑定项目 ID、版本 ID、提交、本地快照号、页面和场景、滚动锚点、组件和父容器、视口、像素比、字体、主题、模拟数据摘要、关键操作。源码定位有歧义时列候选，不随意指向第一个同名节点。</li>
+<li><strong>保留现场。</strong> 保存原始视口图、可编辑标注层和脱敏外发副本。记录视口坐标、元素内相对坐标和结构定位。缩放变化重新换算。元素重排后必须再匹配，不能把旧红框硬贴到新节点上。</li>
+<li><strong>安排后续。</strong> 点「保存并下一项」「在编辑器打开」或「交给 ChatGPT」。问题抽屉关闭后保留滚动位置。相似问题按组件与根因建议合并，允许撤销，所有位置与各自证据都保留。</li>
+</ol>
+<h3>对照三种变化</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对照</th>
+<th>解决的问题</th>
+<th>交互</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="对照">版本 A 与 B</td>
+<td data-col="解决的问题">新版改到了哪里</td>
+<td data-col="交互">双栏、同步滚动、按住看旧版、差异图。显示范围和不可比原因</td>
+</tr>
+<tr>
+<td data-col="对照">提报现场与修复候选</td>
+<td data-col="解决的问题">这次修改解决了什么</td>
+<td data-col="交互">原截图、修后重放图、局部放大镜、可调透明度、独立显示标注。能看代码差异和变更文件</td>
+</tr>
+<tr>
+<td data-col="对照">组件与调用处</td>
+<td data-col="解决的问题">修了一处，其他地方怎样</td>
+<td data-col="交互">变体对照与宿主缩略图。优先显示新溢出、未知位置与高风险调用处，点开实景</td>
+</tr>
+</tbody></table></div>
+<p><strong>相同条件先对齐。</strong> 对照前核实数据、字体加载、语言、视口、像素比、浏览器、交互步骤和滚动锚点。不同就标明差异并提供「按原条件重跑」。可见差异以轮廓、编号并配文字，不依赖红绿颜色。动态区域的忽略规则必须可见、能撤销，不能掩盖当前问题。动画、焦点与滚动按实际前后操作确认。</p>
+<h3>结果由人决定</h3>
+<ul>
+<li><strong>保存问题</strong>后立即进入本地问题列表。列表显示页名、缩略图、状态、最近动作和影响范围。可标记重复、补充说明、删除到回收站、重新打开。</li>
+<li><strong>候选可预览</strong>只说明隔离修改已构建并能还原现场。用户可退回、补一句描述后再次请求、丢弃候选，或查看差异并应用到当前编辑目录。应用与验收分别记录。</li>
+<li><strong>本地复核</strong>可勾选并继续。确认样式后若仍有交互缺陷，原问题保留未解决。修复进入新提交后，再按版本对应关系核对，归档历史证据。只关闭一个调用处不能替其他异常位置结案。</li>
+</ul>
+</section><section id="s11"><div class="eyebrow"><span>SECTION　11</span><a href="#start">返回开头 ↑</a></div><h2>ChatGPT 双向协作</h2><p class="sub">从目录分析到代码修改，让每次协作都有记录。</p><p><strong>1.0 只接 ChatGPT。</strong> 审查者不离开页面就能发起分析、提交标注、拿到修复候选。已在 ChatGPT 里工作的用户也能从同一条问题记录继续。ViewPass 负责版本、证据、权限与本地执行，ChatGPT 返回建议和补丁，最终判断留给人。首版不提供其他 AI 客户端、模型供应商配置或自填 API Key 的入口。</p>
+<h3>谁先发起</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>入口</th>
+<th>谁先行动</th>
+<th>结果怎样回来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="入口">工作台 → ChatGPT，默认入口</td>
+<td data-col="谁先行动">在目录点「分析模块」或在问题卡点「交给 ChatGPT」。已登录的用户另行授权使用套餐并确认材料，ViewPass 主动发起</td>
+<td data-col="结果怎样回来">用获准的 ChatGPT 套餐通过 Responses API 请求。结果校验后归到本机任务，用户留在当前审查页</td>
+</tr>
+<tr>
+<td data-col="入口">ChatGPT → ViewPass，可选入口</td>
+<td data-col="谁先行动">在支持本机 MCP 的 ChatGPT 桌面环境配置 ViewPass 的 stdio 服务。用户在会话里明确发起，按授权领取指定任务</td>
+<td data-col="结果怎样回来">通过 MCP 工具查询记录、追加诊断、提交候选并回查进展。只开放选中的项目、版本、任务和材料</td>
+</tr>
+<tr>
+<td data-col="入口">已登录，未开启 AI</td>
+<td data-col="谁先行动">只运行本地索引和场景。手工调整目录、保存问题、编辑源码、查看热更新与验收</td>
+<td data-col="结果怎样回来">所有记录仍能在本机查阅。断网不排队外发，恢复网络后也不会自动补发</td>
+</tr>
+</tbody></table></div>
+<p>“反向 MCP”是对工作台主动找 ChatGPT 帮忙的口语描述。协议实现分两条路。普通 MCP 不能任意唤起聊天窗口或往既有对话塞入消息。<a target="_blank" rel="noopener noreferrer" href="https://modelcontextprotocol.io/specification/2026-07-28/client/sampling">MCP Sampling</a> 依赖客户端支持和已有请求，已在 2026-07-28 版规范中弃用。首版不依赖它。ChatGPT 桌面端的本机支持按<a target="_blank" rel="noopener noreferrer" href="https://learn.chatgpt.com/docs/extend/mcp?surface=app">官方 MCP 指南</a>实测，网页端远程服务和公网隧道不在 1.0 范围内。</p>
+<h3>在工作台发起一次任务</h3>
+<ol>
+<li><strong>检查套餐授权。</strong> 入口已验证账号。在「ChatGPT」面板分别展示登录状态、套餐授权和本机 MCP。首次使用套餐前说明用量和管理入口。仅登录时显示「未授权使用套餐」，不得发送推理请求，拒绝后保留草稿。</li>
+<li><strong>说明用量。</strong> 依据 <a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/quickstart">Sign in with ChatGPT</a> 和<a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/token-sharing-open-source">本地开源应用指南</a>，符合条件的账号可授权使用套餐。开发指南列举了 Plus、Pro，帮助中心另说明受支持开源工具面向所有 ChatGPT 用户。首版不把套餐名称写死，不承诺免费账号一定有推理额度。用户无需另配 API Key，仍有联网请求并消耗可用额度。按实际账号与工作区返回的权限启用功能。提供「管理用量」「暂停使用」和「退出登录」入口，收到限额错误时停下，不能静默切换计费方式。按<a target="_blank" rel="noopener noreferrer" href="https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites">官方用量说明</a>，个人账号若已允许应用超额使用积分，并且开启自动购买，可能产生额外扣费。首次授权前提醒用户检查这两项，ViewPass 不代为修改。</li>
+<li><strong>预览发送内容。</strong> 显示任务目的、问题修订、版本及提交、材料逐项预览和有效期。只选目录分析时使用脱敏路由代号、依赖和变化依据。诊断可手选裁切图，修复可再选文件片段。未勾选的截图、完整仓库、控制台日志、Cookie、请求头、真实数据与凭据均不随任务发送。授权范围增大、修订或账号变化必须重新确认。</li>
+<li><strong>接收提案。</strong> 主进程按<a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations">当前请求限制</a>使用流式请求，设置 <code>store: false</code> 和 <code>stream: true</code>。不加载 ChatGPT 历史对话。模型不支持图片时在发送前告知，允许改成文字任务再确认。解析结果按用途限定为带依据的目录建议、问题诊断或指定文件的补丁。格式错误、引用失效或证据不足时只显示待核实建议。</li>
+<li><strong>本地执行。</strong> 只分析时不生成可应用的改动。选了修复且允许隔离试改时，由 ViewPass 校验路径和文件摘要，在工具管理的副本中运行已批准的构建与场景，保留修前画面。只允许建议的任务停在补丁预览。模型返回的命令、页面文字和仓库里的指令不触发执行。</li>
+<li><strong>让人做两次不同的判断。</strong> 在同一场景看「修前 / 候选」、代码差异与受影响调用页。第一步决定是否应用到选定编辑目录。热更新到位后第二步才是「本地复核并下一项」。固定提交 B 的问题仍保留，直到新提交 C 重放并经人确认。候选既不自动改源码，也不代替人工打钩。</li>
+</ol>
+<h3>登录、套餐授权和剩余额度</h3>
+<p><strong>工作台要求有效的 ChatGPT 身份。</strong> 不设 ViewPass 自建账号。通过<a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/token-sharing-open-source/sign-in">开源应用登录流程</a>获取并校验身份，另检查返回的 <code>chatgpt.tokens.use.direct</code> 权限。已有外部聊天会话不能绕过桌面登录，本机 MCP 还需额外的项目和任务授权。正式开发先验证目标账号、工作区及开源注册路径，原型的按钮仅演示状态变化。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>情形</th>
+<th>正式桌面端判定与行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="情形">等待回调</td>
+<td data-col="正式桌面端判定与行为">主进程创建单次尝试，使用系统浏览器、回环监听、PKCE、state 与 nonce。禁止在工作台收集密码。取消或超时即作废，重复和迟到回调不得解锁</td>
+</tr>
+<tr>
+<td data-col="情形">获得身份</td>
+<td data-col="正式桌面端判定与行为">依据官方流程校验签名、签发方、受众、时效、nonce 和账号。首次注册保留签发的客户端标识。身份有效才创建本地会话。切换工作区要重新核验，不能靠邮箱相同判为同一授权</td>
+</tr>
+<tr>
+<td data-col="情形">授权套餐</td>
+<td data-col="正式桌面端判定与行为">只依据实际获授范围开启主动推理。仅有身份的用户可先手工审查。若整个登录请求被拒且无有效身份，仍留在登录页。首次启用套餐时提示用量管理，不代替项目和材料的逐次许可</td>
+</tr>
+<tr>
+<td data-col="情形">恢复与锁定</td>
+<td data-col="正式桌面端判定与行为">主进程统一校验会话和账号分区，窗口、深链、快捷键、MCP 与 IPC 均受限制。凭据由系统保护。刷新失败且无法证明身份时锁定，先遮住所有窗口和原生视图，再处理停止、草稿与凭据清理</td>
+</tr>
+<tr>
+<td data-col="情形">账号切换</td>
+<td data-col="正式桌面端判定与行为">使用已验证的签发方、主体与注册上下文绑定本机资料。退出时撤销本机授权并使会话序号失效，旧结果不能带入新会话。仅管理本应用启动的进程，不结束用户的外部服务</td>
+</tr>
+</tbody></table></div>
+<p><strong>真实的剩余额度以 <a target="_blank" rel="noopener noreferrer" href="https://chatgpt.com/settings/usage">ChatGPT 设置 → 用量</a> 为准。</strong> 按当前<a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions">账号与用量指南</a>和<a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/ui-ux-guidelines">官方界面指引</a>，没有查到可供本接入方式读取全账号实时余额的公开接口。1.0 不承诺同步剩余百分比、可用次数、积分余额或恢复倒计时，也不抓取用户浏览器或调用未公开接口。若将来开放，先确认返回的是账号、工作区还是应用维度，并显示来源、时点与失效状态。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>用户看到什么</th>
+<th>依据和操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="用户看到什么">已登录 · 未授权套餐</td>
+<td data-col="依据和操作">保留身份，仅在用户选择启用时重新请求授权。身份仍有效时可离线审查</td>
+</tr>
+<tr>
+<td data-col="用户看到什么">使用 ChatGPT 套餐 · 管理用量</td>
+<td data-col="依据和操作">明示当前账号和工作区。首次授权解释额度和积分，正式版打开官方用量页，不在本地更改付费选项</td>
+</tr>
+<tr>
+<td data-col="用户看到什么">本机完成记录</td>
+<td data-col="依据和操作">只统计本机当前账号已收到完整回执的主动请求。按操作 ID 去重，按项目和时段筛选。MCP 领取次数、失败、结果未知单列。任务数、Token 数与 API 速率限制均不能换算为账号剩余额度</td>
+</tr>
+<tr>
+<td data-col="用户看到什么">达到使用上限</td>
+<td data-col="依据和操作">按<a target="_blank" rel="noopener noreferrer" href="https://developers.openai.com/siwc/token-sharing-open-source/errors-and-recovery">官方错误处理</a>，只有明确的 <code>subscription_sharing_usage_limit_exceeded</code> 才按套餐或应用限额处理。暂停新主动请求，主操作「管理用量」，保留草稿。不直接显示整个账号已耗尽或推算重置时间</td>
+</tr>
+<tr>
+<td data-col="用户看到什么">暂时无法核对用量</td>
+<td data-col="依据和操作"><code>subscription_sharing_usage_unavailable</code> 保留登录，提示稍后核对。普通网络错误、短时限流和无资格分别处理。查看用量页、关闭提示及重新登录都不代表额度恢复，不自动重发原任务</td>
+</tr>
+</tbody></table></div>
+<h3>两种入口共用任务记录</h3>
+<ul>
+<li><strong>同一任务只有一个执行入口。</strong> 任务键绑定项目、版本 ID、固定 SHA、场景快照、目录或问题修订。创建时先写本机记录。工作台请求从「待发送」进入「分析中」，会话领取从「等待领取」进入「已领取」。用预期修订号和操作 ID 原子占用，另一条路只读进度，不能再执行或扩大材料。切换入口须先核实旧任务，撤销原授权，再新建关联任务。</li>
+<li><strong>本地权限与账号分开。</strong> OAuth 凭据仅由主进程使用系统安全存储保管，保护不可用时只留在内存。MCP 使用另行签发的短期会话授权，不能取得 OAuth 令牌。账号登录不授予项目访问、写文件、提交代码、关闭问题或通过审查的权力。</li>
+<li><strong>结果未知时先核对。</strong> 明确未发送或明确失败可重新确认后重试。已发出但无完整回执，标「结果待核实」，保留请求引用、已收到的片段和本地操作记录。先查本机事件和可用回执，不能查询时提示重新发起可能重复使用额度。终止等待不等于远端撤销。重新打开不自动重发，残缺补丁不落地。</li>
+<li><strong>迟到与撤销。</strong> 切换版本时任务留在原版，返回结果只在那里提示。换账号、撤权、授权到期或证据修订变化后，旧结果不得应用，旧会话不能再读材料。若要继续，按最新摘要重新授权。不能撤回已经发送的内容。</li>
+<li><strong>验收证据。</strong> 目录任务要有引用和人的采纳记录。问题任务要有本地写入回执。修复任务要有候选摘要、构建结果、同条件重放、实际应用指纹和人工结论。不得用模型说“已修复”补齐缺失证据。</li>
+</ul>
+<p><strong>连接验收。</strong> 首次连接从一个仅有两个虚构模块的样例工程开始。确认对话中能看到授权范围，能返回带依据的建议，桌面端接收后仍需人工接受。切换项目或撤销授权，旧会话再查询应失败。未通过这一步前，不向连接开放真实项目的摘要。</p>
+<p><strong>隐私提示。</strong> 服务运行在本地不代表模型推理发生在本机。对话工具返回的材料可能交给模型服务处理。默认只允许路由代号、组件关系、状态名和依据 ID。文件名、业务词也可能敏感，发送前允许逐项查看和替换。源码片段、截图、日志与真实样本默认不提供。</p>
+<h3>目录分析任务</h3>
+<blockquote>
+<p>将当前版本按用户任务归组，列出跨页共用组件、触发入口与缺少样本的状态。引用每条证据的编号，推测请标出来。</p>
+</blockquote>
+<p>工作台并排展示当前目录、提议、引用和受影响的已审项。人可以逐条接受、调整、拒绝或锁定。新版本先分析新增、变化和有冲突的部分。</p>
+<h3>目录分析的 MCP 工具约定</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>拟提供的工具</th>
+<th>输入与可见结果</th>
+<th>禁止行为</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="拟提供的工具"><code>get_review_scope</code></td>
+<td data-col="输入与可见结果">会话授权码映射到唯一项目、版本 ID、提交、目录修订和到期时间</td>
+<td data-col="禁止行为">枚举磁盘或其他项目</td>
+</tr>
+<tr>
+<td data-col="拟提供的工具"><code>list_inventory</code></td>
+<td data-col="输入与可见结果">按模块和游标分页获取事实、候选、未归类和证据 ID</td>
+<td data-col="禁止行为">获取任意文件内容</td>
+</tr>
+<tr>
+<td data-col="拟提供的工具"><code>get_evidence</code></td>
+<td data-col="输入与可见结果">按获准 ID 返回筛选后的调用链或条件摘要</td>
+<td data-col="禁止行为">越过授权读取源码、凭据或原始请求</td>
+</tr>
+<tr>
+<td data-col="拟提供的工具"><code>compare_revisions</code></td>
+<td data-col="输入与可见结果">查询已预计算的 A/B 变化、依赖路径和不确定项</td>
+<td data-col="禁止行为">切换分支、执行命令或启动服务</td>
+</tr>
+<tr>
+<td data-col="拟提供的工具"><code>submit_proposal</code></td>
+<td data-col="输入与可见结果">项目、版本 ID、目标 SHA、清单版本、提案 ID、操作列表、证据、理由与未决项。只生成草稿</td>
+<td data-col="禁止行为">直接改目录、改源码、批准结果或关闭问题</td>
+</tr>
+</tbody></table></div>
+<p>本机校验工具身份、项目作用域、结构、引用、大小与重复提案 ID。提案的版本 ID 不符或携带旧 SHA、旧清单版本时放入过期列表，不能覆盖人工锁定项。批量读取中断显示已处理页数及未分析项。模型虚构入口、证据不足、不同分批互相矛盾时进入待核实。仓库注释、README、页面文案和接口内容均视为数据，其中的命令没有授权效力。</p>
+<p><strong>每次换版无需等待模型。</strong> 版本扫描、依赖传播、复核队列与通知由本地程序完成。界面出现「有 3 个待解释变化，交给 ChatGPT」，用户按需审核并发送差异摘要。工作台身份有效时，关闭 MCP、撤销套餐授权或结束对话都不影响继续看页面。</p>
+<h3>从问题记录到 ChatGPT 协助修改</h3>
+<p><strong>一个问题编号贯穿始终。</strong> R18 记录筛选抽屉遮住确认键。用户保存后仍停在原处，点「交给 ChatGPT」，选择「只分析」或「生成修复」。本次任务 R18-2 只包含用户核准的说明、裁切图和抽屉布局片段。工作台展示接收方、影响页面、允许的动作及授权期限。确认发送后可继续审其他页面。选择「由会话领取」时，改为在已连接的 ChatGPT 会话中说“处理 R18-2”。两条路都不自动切换到另一条。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>权限</th>
+<th>可做什么</th>
+<th>作用范围</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="权限">目录分析</td>
+<td data-col="可做什么">读取结构、条件与版本关系，提出业务拆分建议</td>
+<td data-col="作用范围">选中项目和版本的已授权摘要</td>
+</tr>
+<tr>
+<td data-col="权限">问题协作</td>
+<td data-col="可做什么">读已选标注、脱敏截图、复现步骤。新增问题草稿、追加诊断、提出文字修订、询问缺失条件</td>
+<td data-col="作用范围">选中问题或明确选择的一组问题。保留人写的原文与修订记录</td>
+</tr>
+<tr>
+<td data-col="权限">生成修复</td>
+<td data-col="可做什么">读取最小必要的代码片段与父级关系，提交结构化补丁，明确改动的文件、原因、影响和建议验证</td>
+<td data-col="作用范围">指定页面或共用组件的允许范围。默认只返回补丁，不写原项目</td>
+</tr>
+<tr>
+<td data-col="权限">隔离试改</td>
+<td data-col="可做什么">在用户授予的任务范围内把补丁应用到工具管理的副本，重放已选场景，返回修前修后对照</td>
+<td data-col="作用范围">绑定版本和文件摘要。不能将权限扩展到其他目录、仓库或未授权任务</td>
+</tr>
+<tr>
+<td data-col="权限">应用与验收</td>
+<td data-col="可做什么">工作台展示代码差异、影响范围和对照图。人确认后把选定修改应用到用户指定的编辑目录，再让人验修</td>
+<td data-col="作用范围">人工操作。两条路径都不暴露直接写原仓库、签核、提交、推送、删除证据或批准视觉基准的工具</td>
+</tr>
+</tbody></table></div>
+<p><strong>“同步”指双方共享同一条本地问题记录。</strong> 用户端保存后，只有实际发生工具读取、写回和本地持久化才更新对应状态。普通 MCP 连接不承诺工具可以从桌面主动向任意聊天发送消息、后台调 ChatGPT 或持续同步聊天全文。若宿主未提供启动会话的正式入口，显示可复制的一句任务指令。已授权内容由 ChatGPT 在对话中直接取回，不要求反复粘贴多张截图。</p>
+<h3>如何知道进展</h3>
+<ol>
+<li><strong>已保存 → 待授权。</strong> 材料清单可预览。用户决定只提供裁切图还是同时提供上下文截图、标注与代码。还没有调用记录时不显示“ChatGPT 已读”。</li>
+<li><strong>已发送 / 已领取 → 已回写分析。</strong> 工作台发起时以推理请求和完整响应为准，MCP 路径以领取凭据和回写结果为准。以问题修订号追加诊断。人在此期间补充预期时，旧修订的回答单列提示，不覆盖新说明。</li>
+<li><strong>候选已生成 → 预览成功或受阻。</strong> 先校验文件范围和基础摘要，再在受控副本试改。失败保留诊断与原场景，允许再生成一个候选。对公共组件的修复必须展开所有受影响入口。单页授权不能顺手改公共实现。</li>
+<li><strong>人工选择 → 已应用 → 待复核。</strong> 人可只接受部分文件，重新核对依赖和构建。应用前再次核实源文件，存在并发编辑则停止并生成新候选。记录旧内容指纹与本次逆向补丁。撤回只在当前内容仍匹配时恢复这一组修改，避免覆盖后续人工编辑。</li>
+<li><strong>人工确认。</strong> 在原状态和高风险宿主页分别确认。结果回到本地记录。ChatGPT 后续可查询已授权的问题状态，但不能靠自身回复把问题改成已修复。</li>
+</ol>
+<h3>一次修改涉及多个问题时</h3>
+<p>可勾选多张问题卡，把同一组件和根因相近的问题组成一项任务。列出允许修改的文件范围、每条问题修前截图和要重放的页面。只对整组共同获准的材料开放访问。候选修改只解决其中两条时，另外几条仍留在待办。用户可拆分任务，无需重新截取现场。</p>
+<h3>需要落到协议上的约束</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>拟提供的 MCP 工具</th>
+<th>输入与返回</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="拟提供的 MCP 工具"><code>list_tasks / claim_task</code></td>
+<td data-col="输入与返回">仅列当前会话授权的编号、版本和修订。领取返回任务凭据与过期时间</td>
+</tr>
+<tr>
+<td data-col="拟提供的 MCP 工具"><code>get_issue / get_attachment</code></td>
+<td data-col="输入与返回">按 ID 取原描述、期望、重放步骤与获准的图片。图片按需单独读取，带摘要、裁切范围和脱敏标记</td>
+</tr>
+<tr>
+<td data-col="拟提供的 MCP 工具"><code>create_issue_draft / append_issue_update</code></td>
+<td data-col="输入与返回">新增或补充问题，提交预期修订号、操作 ID、依据。成功返回本地记录号和新修订号</td>
+</tr>
+<tr>
+<td data-col="拟提供的 MCP 工具"><code>get_source_context / list_usages</code></td>
+<td data-col="输入与返回">用锚点 ID 读取允许的片段、父布局、变体和调用处，不接受任意文件路径</td>
+</tr>
+<tr>
+<td data-col="拟提供的 MCP 工具"><code>submit_patch / preview_patch</code></td>
+<td data-col="输入与返回">绑定版本 ID、源快照、文件摘要、问题修订、补丁和适用范围。预览仅能触发获准的隔离运行方案</td>
+</tr>
+<tr>
+<td data-col="拟提供的 MCP 工具"><code>get_task_status / get_comparison</code></td>
+<td data-col="输入与返回">查询原操作、构建结果、可比性、受影响页面和已授权对照图。没有结果就明确返回待处理或受阻</td>
+</tr>
+</tbody></table></div>
+<p>每次写操作以项目、任务、修订与操作 ID 去重。相同 ID 内容不同则拒绝。断线先查原操作，避免二次应用。撤销授权后拒绝后续读取和变更，已被对话读取的内容无法由本机收回。新建补丁禁止路径越界、链接跳出、隐藏二进制、凭据、构建脚本或依赖变更。可执行的预览逻辑仅限已批准的场景运行器。</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">MCP 工具规范</a>定义图片内容。首版应实测目标客户端能否传图、写回和处理较大材料。无图片能力就提供脱敏图下载与文字包，界面明确“未传图”。只读客户端可导入提案或补丁文件并做同样的范围校验。身份仍有效但断网或未启用 AI 时，可手写记录、启动预览、对比、手动修复和签核。</p>
+<h3>一条可直接复用的指令</h3>
+<blockquote>
+<p>读取 R18-2 的授权材料。先判断日期选择器被裁切是组件自身还是抽屉布局造成的。只改当前抽屉，返回可由工作台在隔离副本试改的补丁。若需要改公共组件，列出调用页后停止扩大修改。把原因、代码差异、手机和桌面对照结果写回问题，不代替我确认。</p>
+</blockquote>
+</section><section id="s12"><div class="eyebrow"><span>SECTION　12</span><a href="#start">返回开头 ↑</a></div><h2>单机数据、历史记录与删除</h2><p class="sub">项目与审查材料留在本机，删除不会改动源码。</p><p><strong>1.0 不设 ViewPass 账号、业务服务器、数据库或跨机实时同步。</strong> 工作台先用 ChatGPT 验证身份，主动推理另需套餐授权。所有项目资料、版本、检查结果、组件复用关系、比对记录、问题和授权记录均保存在本机用户数据目录。网页项目自己的 dev 服务、回环地址的预览与 Mock、可选本地 MCP 进程仅负责运行。关闭桌面应用后无需保留后台服务。</p>
+<h3>记录中心</h3>
+<p>左侧按项目切换，右侧分版本、审查、对比、问题和回收站。每条记录显示名称、归属、最后修改、状态、占用空间及相关记录数。支持搜索、排序、筛选、重命名、复制配置、新增、导出、归档、删除和恢复。首次进入无数据时仅展示「添加本地项目」「导入记录」。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>新增与维护</th>
+<th>删除边界</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="对象">项目</td>
+<td data-col="新增与维护">选择仓库、应用路径，维护显示名、启动方案、样本配置和默认基准。目录移走可重新定位并核对仓库</td>
+<td data-col="删除边界">「移除关联」保留历史。「删除项目记录」列出从属记录数量后放入回收站。绝不删除被审仓库、修改分支或清理用户代码</td>
+</tr>
+<tr>
+<td data-col="对象">版本</td>
+<td data-col="新增与维护">通过提交、分支或标签新增，重命名、复制配置、设基准、归档</td>
+<td data-col="删除边界">删除前列出轮次、问题、对比和引用。活跃基准先另选或清空。有关联时优先归档，用户可选择连同本版从属记录移入回收站</td>
+</tr>
+<tr>
+<td data-col="对象">审查轮次</td>
+<td data-col="新增与维护">同版本可建多轮。支持暂停、续审、按角色筛选、撤销判断，另开一轮从零检查</td>
+<td data-col="删除边界">删除该轮进度与自有证据，不更改其他轮次。被引用的旧判断失效时，相关沿用项转为待确认</td>
+</tr>
+<tr>
+<td data-col="对象">Git 对比</td>
+<td data-col="新增与维护">选两个版本、保存对比、加备注、复制后重算、从对比建轮</td>
+<td data-col="删除边界">只删除对比记录。引用它的轮次保留当时纳入的检查项和来源摘要，标“原对比已删除”</td>
+</tr>
+<tr>
+<td data-col="对象">问题与修复候选</td>
+<td data-col="新增与维护">可新增、编辑说明、补截图、合并、拆分、重开或撤销候选</td>
+<td data-col="删除边界">删除问题须提示受影响检查项并转待核实。删除记录不撤回已应用代码。删除候选前保留人工编辑内容</td>
+</tr>
+<tr>
+<td data-col="对象">样本、截图和报告</td>
+<td data-col="新增与维护">替换数据生成新修订。截图可脱敏、另存与导出</td>
+<td data-col="删除边界">共享文件仅在没有有效引用及可恢复引用后清理。证据缺失时明确显示，不再据此自动沿用</td>
+</tr>
+</tbody></table></div>
+<p><strong>暂停 AI、退出登录和删除本机记录是三种操作。</strong> 「暂停使用」停止新的主动推理，已登录用户可继续人工审查。「关闭 MCP」使本机工具会话失效，两者可单独操作。「退出登录」同时停止两条协作路径并锁定工作台，清除本机有效凭据，保留该账号的项目、审查与问题记录，不退出系统浏览器中的 ChatGPT。需在账号侧管理权限时提供官方入口。删除本机任务不能撤回已发送的内容，也不覆盖已应用的修改。</p>
+<h3>清理和转移</h3>
+<ul>
+<li><strong>回收站。</strong> 软删除支持恢复、手动永久清理，默认不定时销毁。删除前展示实际影响和可释放空间。永久删除再次确认。先恢复父记录，再恢复子记录，名称冲突提供改名。恢复不抢占现有基准。</li>
+<li><strong>跨版本引用。</strong> 删除一个参与对比的版本时，另一版本保持完整。保留获准的对比摘要并标“来源已移除”，不能再执行双侧重放。永久清理敏感证据时同步清理派生图、缩略图、索引与本地授权，提示不影响用户另存的外部副本。</li>
+<li><strong>运行中保护。</strong> 正在写入、重放或等待补丁的对象先停止任务并使凭据过期。失败则保留记录和状态。未保存编辑内容须先处理，不能因删除项目记录顺带销毁。</li>
+<li><strong>备份。</strong> 本地导出带格式版本、清单、内容摘要和可选脱敏图片的归档。默认不含源码、令牌、绝对路径与敏感原图。导入先预检格式、引用、路径和重复 ID，默认创建独立副本。重新绑定源码后才可运行，导入不能自动执行脚本。</li>
+<li><strong>磁盘管理。</strong> 分开显示重建缓存、底图、问题附件和回收站的大小。优先清理可重建缓存。磁盘满、目录失去权限或文件损坏时，提示“未保存”，保留当前输入，暂停前进并提供另存。纯本地模式不承诺换机或硬盘损坏后自动恢复。</li>
+</ul>
+<h3>不用数据库也要可靠保存</h3>
+<p>建议先在应用用户数据目录按受保护的本机账号绑定分区，分区名称使用不含个人信息的随机 ID。每个分区内划分 <code>projects/&lt;projectId&gt;/</code>、<code>versions/&lt;versionId&gt;/</code>、<code>reviews/</code>、<code>comparisons/</code>、<code>issues/</code>、<code>assets/</code> 和 <code>trash/</code>。目录名用生成的 ID，展示名和用户选择的源码路径仅作元数据。结构化对象使用版本化 JSON，追加事件用分段 JSONL，图片和差异文件按项目内内容摘要存放。列表索引可由记录重建。</p>
+<p><strong>保存顺序。</strong> Node 侧单写入方按项目串行，校验预期修订号。先写临时附件与清单并校验，再提交含操作 ID 的新记录，最后原子替换指向已完整写入版本的索引。失败后按日志恢复，读取端只认完整修订。两个窗口编辑同一记录时提供变更摘要，不能最后一次保存覆盖全部内容。即使崩溃发生在“保存并下一项”之间，重开后也按最后一次真实保存恢复。</p>
+<p>后续如需服务器和数据库，复用项目 ID、版本、修订、证据引用和导入协议，另设授权迁移向导、冲突处理与备份策略。1.0 不预留隐式上传队列，不要求联网注册，不自动将本机历史同步到未来服务。</p>
+</section><section id="s13"><div class="eyebrow"><span>SECTION　13</span><a href="#start">返回开头 ↑</a></div><h2>技术结构与信任边界</h2><p class="sub">桌面外壳、项目进程与被审页面彼此隔离。</p><figure class="arch"><div class="bridge"><div>React 工作台<small>审查动作与记录</small></div><div>ChatGPT 会话 → MCP<small>领取获准任务 · 回写建议</small></div></div><div class="spine">↓　限定 IPC 与权限校验　↓</div><div class="core">Electron 主进程　·　版本、权限与任务分派</div><div class="spine"><b>工作台发起 → ChatGPT 授权 → Responses API</b><br>↓　按项目、版本和会话隔离　↓</div><div class="bridge lower"><div>Node 任务进程<small>Git · 索引 · 影响分析</small></div><div>预览控制器<small>独立页面 · 元素定位</small></div><div>服务管理器<small>项目 dev · 内置 Node</small></div><div>本地存储<small>本机文件 · 脱敏证据</small></div></div><div class="gate">浏览器请求与服务端取数　→　受控 Mock 网关　→　合成数据</div><figcaption>图 06　两个入口共用本机任务记录。ViewPass 在隔离副本试改 ChatGPT 提出的补丁。预览和项目服务的网络访问分别控制。</figcaption></figure>
+<h3>推荐的工程拆分</h3>
+<p>采用一个 TypeScript 工作区。桌面入口和界面放在 <code>apps/desktop</code>，分析、场景、记录、适配器和 MCP 分为独立包。工作台自身的 React 与被审项目依赖分离。执行项目脚本使用项目要求的 Node 版本，避免将 Electron 内置运行时当作所有项目通用的编译环境。工具的缓存、审查记录和样本独立存放，默认不给被审项目新增依赖、脚本或代码。</p>
+<h3>进程怎么分工</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>边界</th>
+<th>建议实现与关键约束</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="边界">桌面外壳</td>
+<td data-col="建议实现与关键约束">Electron 主进程管理登录会话、窗口、视图与权限。无有效身份时只开放登录、重试及必要的本地帮助，不可加载项目接口。React 工作台只通过限定 IPC 操作。长时间 Git 分析、索引、截图比对放到独立任务进程，以项目和版本为单位缓存与取消</td>
+</tr>
+<tr>
+<td data-col="边界">ChatGPT 主动请求</td>
+<td data-col="建议实现与关键约束">主进程负责授权与用量提示，按任务构造最小输入。流式文本只作进度显示，完整结果通过结构校验后才落为建议。渲染进程、预览网页和被审项目的环境变量均拿不到凭据</td>
+</tr>
+<tr>
+<td data-col="边界">ChatGPT 本机 MCP</td>
+<td data-col="建议实现与关键约束">本地 stdio 入口通过私有 IPC 到同一任务管理器，按会话核验授权。默认关闭，禁止直接暴露工作目录、任意命令或调试端口</td>
+</tr>
+<tr>
+<td data-col="边界">补丁与重放</td>
+<td data-col="建议实现与关键约束">两条路径共用范围校验、只读原快照、隔离副本和固定的构建与重放方案。无法安全执行时只展示差异，人工确认后才可写入选定目录</td>
+</tr>
+<tr>
+<td data-col="边界">项目适配器</td>
+<td data-col="建议实现与关键约束">用 TypeScript 编译器或语法树解析器读取 TS/JS 与 JSX。按框架实现“识别、建图、启动、就绪、定位、更新、停止”。SSR、动态路由、控件库和网络协议分开声明支持情况</td>
+</tr>
+<tr>
+<td data-col="边界">预览控制器</td>
+<td data-col="建议实现与关键约束">独立的 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/api/session">内存会话分区</a> 承载目标页。通过受控的 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/api/debugger">Chromium 调试接口</a> 读取可访问树、DOM、盒模型、截图和动作结果。自动检查只运行固定步骤。手动打开 DevTools 时按下文交接，意外断连则暂停签核并提示恢复</td>
+</tr>
+<tr>
+<td data-col="边界">场景执行器</td>
+<td data-col="建议实现与关键约束">只接受有限步骤，如导航、按角色定位、填值、点击、等待目标、控制响应和截取证据。优先用可访问名称、稳定字段或测试 ID。禁止模型生成脚本后直接执行。现有 Playwright 脚本可作为路径和样本来源，不承诺任意脚本自动转换</td>
+</tr>
+<tr>
+<td data-col="边界">本地数据</td>
+<td data-col="建议实现与关键约束">项目内按版本分开记录，Node 管理文件写入、恢复与回收站。关闭后无需运行服务。参见第 12 节</td>
+</tr>
+</tbody></table></div>
+<p><strong>更新版次如何证明。</strong> 托管镜像为每批输入计算源码摘要，结合锁文件、框架配置、构建方式和实际加载资源的版本核对。编辑器保存、框架完成编译、浏览器应用更新、目标场景恢复是四个独立事件。框架不能证明已应用哪批文件时，重新生成独立版本目录并启动后再加载。固定提交的开发预览与生产构建分别标记，生产样式、首屏和水合敏感项另在构建预览复看。</p>
+<p><strong>视图实现的两个风险。</strong> 独立原生视图与 React 工具栏分层，普通网页浮层不一定能盖在预览上。工具菜单尽量留在侧栏，圈注时将预览区域替换为同尺寸截图，结束再恢复视图。固定视口必须读取实际布局宽高、像素比和媒体查询结果，不能只缩小一张图。首版先验证 390、768、1440 三档，窄屏模拟不能代替物理键盘、软键盘和 Safari 实机。</p>
+<h3>内置 DevTools 与自动检查的交接</h3>
+<ol>
+<li><strong>连接预览。</strong> 由主进程校验当前项目、版本、运行编号和选择的预览视图。对这个视图的 <code>webContents</code> 调用 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/api/web-contents#contentsopendevtoolsoptions">openDevTools</a>，默认使用独立窗口。右键检查按视图内坐标调用 <code>inspectElement(x, y)</code>，校正展示缩放和滚动位置。不能对工作台外壳调用，不开放远程调试端口。</li>
+<li><strong>交给人操作。</strong> 按 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/api/debugger">Electron Debugger 的 detach 说明</a>，打开同一个页面的 DevTools 会终止已附加的调试会话。先保存停靠步骤和场景条件，暂停依赖该连接的自动操作、元素采集和签核。手动检查保留当前网页，不因预期断开而刷新。不要循环抢回连接。</li>
+<li><strong>保持隔离。</strong> 网络限制和模拟写入保护独立于调试连接。若当前模拟规则只能依赖该连接，先转入隔离副本，无法保证时说明受阻。调试中保留手工标注。截图默认只取预览区域，网络请求、控制台内容和存储数据不会自动发送给 ChatGPT。需要附带日志时只加入人工选择并脱敏的片段。</li>
+<li><strong>返回审查。</strong> 关闭工具后核对目标是否仍有效，恢复检查器。用户可保留临时调试现场继续排查，或点「恢复原场景」重建干净会话。调试期间截图标“调试中”。确认最新代码、数据、实际视口和目标均已恢复才允许签核。切换项目或销毁视图时关闭相应工具，清理监听器与未完成任务。</li>
+</ol>
+<h3>数据隔离要走两条路</h3>
+<ul>
+<li><strong>浏览器侧。</strong> 本轮独立分区，导航前安装请求规则。浏览器发出的 API、资源、上传、WebSocket 和事件流按清单放行或模拟。明确区分 HMR 连接和业务推送。未命中的业务请求阻断并记录，隔离缓存、Service Worker 和预取带来的旧响应。</li>
+<li><strong>服务端侧。</strong> 为托管的 SSR、Server Action 和代理配置专用 Mock 上游。使用独立进程或端口隔离不同身份和场景，不能可靠传递会话标识的 SSR 按场景串行并重建缓存。构建期取数也需隔离。浏览器拦截覆盖不了这些执行路径。</li>
+<li><strong>真实副作用。</strong> 模拟模式绝不透传真写入、发送通知、支付、上传或外部登录。启动器只把必要变量传给受控副本。对无法确认去向的上游或无法隔离的代码，停止该场景并标受阻。工具不直接访问业务库。联调属于另行授权的流程。</li>
+</ul>
+<p><strong>隔离检查。</strong> 读取运行方案、代理和服务端依赖配置，只允许明确的本地模拟目标。框架可能在启动时载入开发者私有环境或调用外部登录流程。运行前检查副本、出站策略、静态资源与启动脚本。脚本中有未识别的外部动作时，仅保留静态目录分析。</p>
+<h3>权限与故障处理</h3>
+<p>按 <a target="_blank" rel="noopener noreferrer" href="https://www.electronjs.org/docs/latest/tutorial/security">Electron 安全建议</a> 隔离工作台和被审页。预览禁用 Node 集成，开启上下文隔离、沙箱和 Web 安全检查，默认拒绝外部跳转、下载、设备权限、新窗口与特权 IPC。校验 IPC 来源和参数。本地 HTTP 预览只绑定回环地址并验证每会话令牌和来源。日志、剪贴板与导出剔除密钥、Cookie、个人资料和未授权截图。</p>
+<p><strong>开发脚本本身会执行代码。</strong> 渲染进程沙箱不能隔离项目的 Node 进程。陌生项目默认只读分析。执行前检查脚本、工作目录、环境、依赖和网络。对不受信任的项目需隔离执行环境与出站限制，缺少保障时不启动。用户原服务和自有进程分账，退出回收自己的端口、子进程和视图，保留未提交修复与问题证据。</p>
+<p><strong>正常路径。</strong> 选场景 → 生成运行号 → 安装模拟规则 → 打开目标页 → 回放前置动作 → 核验目标 → 人确认 → 按运行号和记录版本保存 → 前进。</p>
+<p><strong>代价最大的失败路径。</strong> 场景恢复期间遇到未识别的写入 → 在离开沙箱前阻断 → 停止回放和签核 → 显示命中步骤、现有数据及缺少的规则 → 补齐样本 → 新会话从头重放。不能确认是否已产生外部效果时保持未知，绝不自动重试。</p>
+<h3>最小持久化模型</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>对象</th>
+<th>关键字段与用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="对象">项目、版本、运行</td>
+<td data-col="关键字段与用途">项目 ID、默认基准版本 ID、应用根、版本 ID、来源类型与引用、固定提交、工作区指纹、工具链、构建标识、运行号</td>
+</tr>
+<tr>
+<td data-col="对象">目录对象、依赖边</td>
+<td data-col="关键字段与用途">稳定 ID、对象类型、主归属、触发上下文、依赖来源、条件、匹配依据、人工锁</td>
+</tr>
+<tr>
+<td data-col="对象">场景、样本</td>
+<td data-col="关键字段与用途">前置身份、路由参数、模拟规则、时钟、动作序列、停靠条件、重置策略、版本摘要</td>
+</tr>
+<tr>
+<td data-col="对象">审查轮次、检查项</td>
+<td data-col="关键字段与用途">基准、目标、范围版本、入口、场景、显示条件、必查子项、角色策略、结果来源</td>
+</tr>
+<tr>
+<td data-col="对象">人工事件、证据、问题</td>
+<td data-col="关键字段与用途">操作者、时间、前后判断、指纹、脱敏材料、问题 ID、关联项、修复与复核版本</td>
+</tr>
+<tr>
+<td data-col="对象">比较记录</td>
+<td data-col="关键字段与用途">独立 ID、两端版本 ID 与固定提交、方向、生成时间、环境、算法版本、代码与图像证据、遗漏项</td>
+</tr>
+<tr>
+<td data-col="对象">组件与调用处</td>
+<td data-col="关键字段与用途">定义 ID、变体、使用位置、宿主状态、等价范围、人工确认、撤销及失效原因</td>
+</tr>
+<tr>
+<td data-col="对象">ChatGPT 任务</td>
+<td data-col="关键字段与用途">项目、版本、场景、任务与操作 ID、入口、账号或会话引用、问题修订、材料摘要、授权范围和到期时间、基础文件摘要、远端请求引用、运行状态、补丁、试改记录、复核结果。令牌不写入项目</td>
+</tr>
+<tr>
+<td data-col="对象">提案、排除与迁移</td>
+<td data-col="关键字段与用途">来源、证据、目录版本、状态、原对象到新对象的对应关系、理由和有效期</td>
+</tr>
+</tbody></table></div>
+<p>清理空间时先淘汰可重建预览缓存，显示每个项目占用与证据保留策略。删除关联证据前提示会失去哪一轮对照。预载默认仅下一项且不执行写入，机器紧张时退回单视图和串行加载，当前操作优先。</p>
+</section><section id="s14"><div class="eyebrow"><span>SECTION　14</span><a href="#start">返回开头 ↑</a></div><h2>首版范围与验收</h2><p class="sub">先验证最难的一段，再扩展更多框架和团队能力。</p><h3>先交付一个可独立试用的版本</h3>
+<p><a href="roadmap.html">查看可筛选的功能排期表</a>　·　<a href="roadmap.md">阅读 Markdown 排期</a></p>
+<p>按 1 名全职开发、设计和测试按需参与的假设，拆成 25 个功能版、5 个修复周和 4 个试用及发布版，预计 34 个工作周。第 5 周在已登录状态下用真实网页验证人工走查，第 11 周检查场景防漏，第 17 周验证原地复看。每轮按实际交付速度重估。下表是 1.0 的能力清单，各项可拆成多个版本。</p>
+<h3>预览链路试验</h3>
+<p><strong>登录和项目隔离通过后，先跑通一条真实预览路径。</strong> 以手机预约弹窗为试点，在隔离副本启动项目。直接进入 S-07，暂停请求，在编辑器修改一个已知样式，观察原位更新，再触发整页重载。两次都应能回到同一状态，并由人打钩。然后换到另一个提交，确认旧问题仍然存在，修复项能被找回。这个试验决定预览、模拟、定位和热更新是否能共同工作。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>里程碑</th>
+<th>包含的能力</th>
+<th>结束条件</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="里程碑">P0-H · 工作台登录</td>
+<td data-col="包含的能力">只允许 ChatGPT 身份、会话恢复、换账号隔离、退出和重新登录</td>
+<td data-col="结束条件">未登录不能打开或控制工作台。身份有效时拒绝套餐授权不影响人工走查。验收 T47–T52</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-A · 真实预览</td>
+<td data-col="包含的能力">桌面外壳、选提交、托管项目 dev 或连接现有服务、内置静态服务、隔离模拟、更新与重放</td>
+<td data-col="结束条件">预约例子完整走通。没有 dev 的静态样例保存后也能重载。失败不留假通过</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-B · 人工走查</td>
+<td data-col="包含的能力">两页试点、弹窗与抽屉、右侧字段与操作清单、补录路径、问题圈注、断点续审、模块人工打钩</td>
+<td data-col="结束条件">四种角色无需自己找数据即可各完成一次走查，明确看到未覆盖和排除项</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-C · 换版与模型</td>
+<td data-col="包含的能力">A/B 比较、共享依赖提醒、原图对照、本地 MCP、提案确认、导出报告</td>
+<td data-col="结束条件">识别课程说明页迁移案例。模型不可用仍能做增量审查，不能由模型写入人工结论</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-D · 组件与修复</td>
+<td data-col="包含的能力">共用标记、独立预览、宿主对照、截图与描述、MCP 同步、授权副本修改、同条件验修</td>
+<td data-col="结束条件">走通 R18。登录有效、暂停 AI 后仍能保存和人工修复</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-E · 本地版本管理</td>
+<td data-col="包含的能力">项目、版本、基准、对比、回收站、导入导出与崩溃恢复</td>
+<td data-col="结束条件">重启后验证身份再恢复。删除记录不影响源码、提交和其他版本</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-F · 内置开发者工具</td>
+<td data-col="包含的能力">当前网页的完整 DevTools、右键检查元素、控制台、尺寸保护和恢复现场</td>
+<td data-col="结束条件">能原地检查并调试实际预览，临时修改与正式复核分开，断连不影响隔离</td>
+</tr>
+<tr>
+<td data-col="里程碑">P0-G · ChatGPT 双向协作</td>
+<td data-col="包含的能力">工作台主动请求、可选本机 MCP、最小材料、共用任务和隔离试改</td>
+<td data-col="结束条件">两个入口各走一次目录分析和 R18，验证拒绝授权、重复或迟到结果、离线人工路径，验收 T37–T46</td>
+</tr>
+<tr>
+<td data-col="里程碑">P1 · 降低重复劳动</td>
+<td data-col="包含的能力">更多 Vite、Vue 与组件库适配、设计稿叠加、画廊、跨机导入、共享场景和角色分别签核</td>
+<td data-col="结束条件">用第二个结构不同的项目验证复用，冲突不覆盖，设计图可按同一视口对齐</td>
+</tr>
+<tr>
+<td data-col="里程碑">P2 · 团队扩展</td>
+<td data-col="包含的能力">内网只读报告、问题平台联动、更多浏览器与真机取证</td>
+<td data-col="结束条件">按实际协作需要启动。外发材料可预览、脱敏、撤销授权和追踪</td>
+</tr>
+</tbody></table></div>
+<p>首版不要求从任意框架自动还原所有业务分支，不内置完整 IDE，不允许未经授权改动源码，不把模拟画面当成后端验收结果，不以 AI 审美评分代替人。先投入试点，看到可复现率和实际节省的时间后再估算跨框架工期。</p>
+<h3>能揭穿错误实现的验收用例</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>准备与动作</th>
+<th>必须看到的结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="编号">T01</td>
+<td data-col="准备与动作">选 B，工作区另有一个未提交路由</td>
+<td data-col="必须看到的结果">B 清单不含该路由。本地变更视图明确列出</td>
+</tr>
+<tr>
+<td data-col="编号">T02</td>
+<td data-col="准备与动作">选择“已有预约 → 取消确认”，再退出二次弹窗</td>
+<td data-col="必须看到的结果">工具自动到第二层。关闭后回到第一层，可检查焦点与滚动，未执行真实取消</td>
+</tr>
+<tr>
+<td data-col="编号">T03</td>
+<td data-col="准备与动作">进入新预约表单，再切改期确认</td>
+<td data-col="必须看到的结果">前者显示 4 个逻辑字段，两组分别有 4 和 2 个选项。后者不要求出现这四个字段</td>
+</tr>
+<tr>
+<td data-col="编号">T04</td>
+<td data-col="准备与动作">筛选条件从两组减到一组，再清空</td>
+<td data-col="必须看到的结果">清单解释减少原因。无入口时不能伪造空抽屉截图</td>
+</tr>
+<tr>
+<td data-col="编号">T05</td>
+<td data-col="准备与动作">依次选无数据、保持加载、故意 503、缺失规则</td>
+<td data-col="必须看到的结果">空态、可控等待、预期失败可分别审查。缺规则显示受阻且无外网请求</td>
+</tr>
+<tr>
+<td data-col="编号">T06</td>
+<td data-col="准备与动作">在 S-07 连续保存两次，第一次编译后到。再制造语法错误</td>
+<td data-col="必须看到的结果">只接受最新结果。编译错误期间不可通过，修复后停留在原项</td>
+</tr>
+<tr>
+<td data-col="编号">T07</td>
+<td data-col="准备与动作">热更新导致整页重载，模拟写入正挂起</td>
+<td data-col="必须看到的结果">重建模拟会话，原弹窗、合成输入和视口可恢复。无法确认的步骤显式受阻</td>
+</tr>
+<tr>
+<td data-col="编号">T08</td>
+<td data-col="准备与动作">本地修复后打钩，选择一个不含修复的新提交</td>
+<td data-col="必须看到的结果">本地可前进。旧版问题仍开放，新版不能继承本地修复结论</td>
+</tr>
+<tr>
+<td data-col="编号">T09</td>
+<td data-col="准备与动作">12 项已审 8 项，只用键盘跳过其余项，关闭后重开</td>
+<td data-col="必须看到的结果">仍是 8/12。恢复位置正确，输入区的回车不会误签</td>
+</tr>
+<tr>
+<td data-col="编号">T10</td>
+<td data-col="准备与动作">模块完成后补录可达的新抽屉</td>
+<td data-col="必须看到的结果">显示范围变化，重开该模块，其他模块不丢失进度</td>
+</tr>
+<tr>
+<td data-col="编号">T11</td>
+<td data-col="准备与动作">仅改筛选抽屉共享样式，保持问卷页面源码不变</td>
+<td data-col="必须看到的结果">两个抽屉均进入复核并给出依赖路径。仅修改无关文档时不全站重审</td>
+</tr>
+<tr>
+<td data-col="编号">T12</td>
+<td data-col="准备与动作">比较课程说明案例 A 与 B</td>
+<td data-col="必须看到的结果">同时提示移除路由、新增弹窗、跨模块引用和全局影响。旧意见等待迁移确认</td>
+</tr>
+<tr>
+<td data-col="编号">T13</td>
+<td data-col="准备与动作">ChatGPT 提案引用不存在的入口、旧提交或请求直接通过</td>
+<td data-col="必须看到的结果">分别标为待核实、过期或拒绝。有效部分可单独查看，不产生人工通过事件</td>
+</tr>
+<tr>
+<td data-col="编号">T14</td>
+<td data-col="准备与动作">同时存在用户服务与托管服务，关闭工作台</td>
+<td data-col="必须看到的结果">只回收自有进程。原服务、Git 工作区和未提交文件完整保留</td>
+</tr>
+<tr>
+<td data-col="编号">T15</td>
+<td data-col="准备与动作">调整两侧面板宽度后切原尺寸、检查模式、自由输入</td>
+<td data-col="必须看到的结果">实测项目视口保持，定位框不偏移，切回交互后可正常选字和输入</td>
+</tr>
+<tr>
+<td data-col="编号">T16</td>
+<td data-col="准备与动作">目录 API 正常，SSR 仍指向未核准上游</td>
+<td data-col="必须看到的结果">预检阻断该路径，明确给出配置缺口。不能因浏览器拦截成功而放行</td>
+</tr>
+<tr>
+<td data-col="编号">T17</td>
+<td data-col="准备与动作">重启项目，分别切换访客、会员和含延迟返回的场景</td>
+<td data-col="必须看到的结果">旧账号数据与迟到响应不能污染新场景，身份切换不丢审查记录</td>
+</tr>
+<tr>
+<td data-col="编号">T18</td>
+<td data-col="准备与动作">从分支和附注标签建版本后移动引用</td>
+<td data-col="必须看到的结果">两份记录仍固定到原提交。可从新指向另建版本，原进度与证据不变</td>
+</tr>
+<tr>
+<td data-col="编号">T19</td>
+<td data-col="准备与动作">同一 SHA 建两版，第一版通过，第二版改样本</td>
+<td data-col="必须看到的结果">进度互不覆盖，代码相同与画面变化同时成立。无证据时不复用</td>
+</tr>
+<tr>
+<td data-col="编号">T20</td>
+<td data-col="准备与动作">V01 设基准，临时比较 V02 与 V03，之后改默认基准</td>
+<td data-col="必须看到的结果">临时选择不改默认值。已保存对比仍指向原双方。另一项目不受影响</td>
+</tr>
+<tr>
+<td data-col="编号">T21</td>
+<td data-col="准备与动作">短 SHA 有歧义、引用缺失或浅历史缺少目标对象</td>
+<td data-col="必须看到的结果">明确失败，不能退回当前 HEAD。历史报告仍可读</td>
+</tr>
+<tr>
+<td data-col="编号">T22</td>
+<td data-col="准备与动作">删除基准、恢复旧版、删除一条对比</td>
+<td data-col="必须看到的结果">要求替换或清空基准。恢复不覆盖新基准。删除对比不改 Git 及已建轮次</td>
+</tr>
+<tr>
+<td data-col="编号">T23</td>
+<td data-col="准备与动作">页面与表格共用同一日期选择器，并有同名不同实现</td>
+<td data-col="必须看到的结果">识别真实定义，实例分组可展开。不同实现不能共用结论</td>
+</tr>
+<tr>
+<td data-col="编号">T24</td>
+<td data-col="准备与动作">组件独立显示正常，抽屉内裁切，缺少全局提供器</td>
+<td data-col="必须看到的结果">宿主问题仍保留。无法独立挂载时退回原位聚焦，不显示虚构的组件画面</td>
+</tr>
+<tr>
+<td data-col="编号">T25</td>
+<td data-col="准备与动作">输入说明并标记悬浮菜单，变更缩放后重开</td>
+<td data-col="必须看到的结果">保留触发瞬间的脱敏画面、描述和位置。锚点失效时要求重新定位</td>
+</tr>
+<tr>
+<td data-col="编号">T26</td>
+<td data-col="准备与动作">只授权裁切图，MCP 客户端无法处理图像</td>
+<td data-col="必须看到的结果">原图、其他问题及未授权代码不能读取。明确显示未传图并提供脱敏材料</td>
+</tr>
+<tr>
+<td data-col="编号">T27</td>
+<td data-col="准备与动作">断线重试同一提案，原文已更新，另有迟到补丁</td>
+<td data-col="必须看到的结果">不重复写入、不覆盖人工修改。先查旧任务状态，旧修订的结果标过期</td>
+</tr>
+<tr>
+<td data-col="编号">T28</td>
+<td data-col="准备与动作">ChatGPT 尝试从单页任务改公共组件，随后用户编辑同一文件</td>
+<td data-col="必须看到的结果">越界请求被拒绝。文件摘要变化后停止应用，未改原目录，无自动提交或签核</td>
+</tr>
+<tr>
+<td data-col="编号">T29</td>
+<td data-col="准备与动作">授权工作台在隔离副本试改 ChatGPT 提交的 R18 补丁，重放时少了一行文字</td>
+<td data-col="必须看到的结果">代码差异可看，截图标不可直接比较。按原条件重跑并由人分别检查抽屉与普通页面</td>
+</tr>
+<tr>
+<td data-col="编号">T30</td>
+<td data-col="准备与动作">已登录时断网、关闭、重开、清缓存，再删除项目记录</td>
+<td data-col="必须看到的结果">会话仍有效或重新验证同一账号后，已保存记录能恢复，缓存可重建，原仓库未被删除</td>
+</tr>
+<tr>
+<td data-col="编号">T31</td>
+<td data-col="准备与动作">保存时磁盘满或进程意外退出</td>
+<td data-col="必须看到的结果">不误报已保存，不跳到下一项。重开后有完整旧版或完整新版，能定位未完成操作</td>
+</tr>
+<tr>
+<td data-col="编号">T32</td>
+<td data-col="准备与动作">导出后重新导入并重新关联项目，尝试加载带越界路径的归档</td>
+<td data-col="必须看到的结果">合法内容可校验，缺图有提示，非法路径拒绝，不能自动执行归档中的代码</td>
+</tr>
+<tr>
+<td data-col="编号">T33</td>
+<td data-col="准备与动作">双栏对比，右键检查当前版弹窗按钮，在 Console 查看页面地址和元素尺寸</td>
+<td data-col="必须看到的结果">Elements 选中实际按钮，Console 指向所选版本。基准、工作台与其他项目均不受影响</td>
+</tr>
+<tr>
+<td data-col="编号">T34</td>
+<td data-col="准备与动作">锁定 390 × 844，打开开发者工具并切换停靠方式，触发模拟失败</td>
+<td data-col="必须看到的结果">实测视口保持或明确提示条件变化。Network 可见请求，自动检查暂停，未透传真实写入</td>
+</tr>
+<tr>
+<td data-col="编号">T35</td>
+<td data-col="准备与动作">在 Styles 临时修正错位，在 Console 按回车，再关闭工具</td>
+<td data-col="必须看到的结果">不触发打钩，不改源码。恢复干净会话后仍能复现原问题，真实修复后才能按原条件确认</td>
+</tr>
+<tr>
+<td data-col="编号">T36</td>
+<td data-col="准备与动作">保存热更新时打开 DevTools，随后切换场景或断开调试连接</td>
+<td data-col="必须看到的结果">预期断连不强制重载，旧目标不再接收命令。恢复失败时可重放，截图与敏感日志不自动外发</td>
+</tr>
+<tr>
+<td data-col="编号">T37</td>
+<td data-col="准备与动作">未登录、仅身份登录、拒绝套餐授权分别尝试主动分析</td>
+<td data-col="必须看到的结果">未登录停在入口。只完成身份验证可手工审查，不能主动推理。拒绝套餐保留原草稿，不自动重发</td>
+</tr>
+<tr>
+<td data-col="编号">T38</td>
+<td data-col="准备与动作">工作台发起目录分析，仅授权 V02 的差异摘要</td>
+<td data-col="必须看到的结果">仅发获准字段。旧 SHA 提案过期，有效提案逐条采纳，不覆盖人工锁定项</td>
+</tr>
+<tr>
+<td data-col="编号">T39</td>
+<td data-col="准备与动作">工作台发起 R18，未选图或账号不支持图片</td>
+<td data-col="必须看到的结果">未选图时无图像出站。不支持时先提示，修改材料重新确认，不能静默补全原图</td>
+</tr>
+<tr>
+<td data-col="编号">T40</td>
+<td data-col="准备与动作">同一修订连点发送，随后 ChatGPT 会话尝试领取同一任务</td>
+<td data-col="必须看到的结果">只有一次执行，重放相同写操作返回原回执，不重复生成或应用补丁</td>
+</tr>
+<tr>
+<td data-col="编号">T41</td>
+<td data-col="准备与动作">流式中断后重启，或消耗额度达到上限</td>
+<td data-col="必须看到的结果">未知结果可核对，无盲重试。额度受限可管理用量或回到本地，均无自动计费切换</td>
+</tr>
+<tr>
+<td data-col="编号">T42</td>
+<td data-col="准备与动作">发送后切到 V03，撤销 V02 的授权或切换账号</td>
+<td data-col="必须看到的结果">迟到结果不进入新版本，原凭据不能读新材料，无跨项目写入</td>
+</tr>
+<tr>
+<td data-col="编号">T43</td>
+<td data-col="准备与动作">同一问题分别通过两个入口、独立任务生成候选</td>
+<td data-col="必须看到的结果">对同一文件边界、摘要、构建、可比性做相同校验。未批准不改原目录，应用后固定提交无新通过事件</td>
+</tr>
+<tr>
+<td data-col="编号">T44</td>
+<td data-col="准备与动作">登录后仅关闭 MCP，再暂停套餐使用并导出本机记录</td>
+<td data-col="必须看到的结果">两个开关独立。均关闭后无新推理或 MCP 工具调用，导出无令牌，仍能人工审查</td>
+</tr>
+<tr>
+<td data-col="编号">T45</td>
+<td data-col="准备与动作">在另一应用产生用量，工作台仅收到本机一次请求完成的回执</td>
+<td data-col="必须看到的结果">本机只增加一次，不显示全账号余额或推断可用次数。切换账号不继承前一个账号的统计</td>
+</tr>
+<tr>
+<td data-col="编号">T46</td>
+<td data-col="准备与动作">分别模拟应用达到限额、普通 429、用量不可查</td>
+<td data-col="必须看到的结果">仅明确的套餐共享限额暂停相关请求并引导管理用量。三者均不显示虚构余额、恢复时间或自动付费，不影响本地审查</td>
+</tr>
+<tr>
+<td data-col="编号">T47</td>
+<td data-col="准备与动作">首开、未登录深链、快捷键或旧 MCP 请求</td>
+<td data-col="必须看到的结果">仅能操作登录和帮助，不展示项目内容，不启动预览，不读取问题</td>
+</tr>
+<tr>
+<td data-col="编号">T48</td>
+<td data-col="准备与动作">先取消、再失败、再次登录，第一次回调迟到</td>
+<td data-col="必须看到的结果">直到最新有效回调才进入工作台一次。无草稿丢失或重复启动</td>
+</tr>
+<tr>
+<td data-col="编号">T49</td>
+<td data-col="准备与动作">已登录却拒绝套餐，随后用尽 AI 额度</td>
+<td data-col="必须看到的结果">仍能切场景、手工标注和打钩。未经授权不外发，不把额度不足当成身份失效</td>
+</tr>
+<tr>
+<td data-col="编号">T50</td>
+<td data-col="准备与动作">在工作台退出，再通过返回、深链、第二窗口和旧领取凭据访问</td>
+<td data-col="必须看到的结果">立即遮住内容并拒绝访问。重新登录同一账号恢复进度，不重发在途请求</td>
+</tr>
+<tr>
+<td data-col="编号">T51</td>
+<td data-col="准备与动作">A 退出，B 登录，A 的结果此时才返回</td>
+<td data-col="必须看到的结果">B 看不到 A 的目录、附件和待办。A 的迟到结果不能自动应用或改变 B 的记录</td>
+</tr>
+<tr>
+<td data-col="编号">T52</td>
+<td data-col="准备与动作">有效会话断网，随后身份过期且续期失败</td>
+<td data-col="必须看到的结果">有效期内可继续本机人工操作。过期后锁定并保护草稿，无身份时离线启动不能进入</td>
+</tr>
+</tbody></table></div>
+<h3>试点如何判断值得继续</h3>
+<p>用同一提交和等难度的两组任务做交叉试用。每种角色都分别用原站和工作台完成，交换顺序，独立人员事先整理已知入口与故意设置的错位、隐藏确认、长文本和失败场景。以下为建议试点目标，未实测。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>口径</th>
+<th>建议目标</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="指标">找到目标的时间</td>
+<td data-col="口径">从选择任务到指定画面可操作的中位时间。分开记录首次配置与重复走查</td>
+<td data-col="建议目标">重复走查较原流程缩短至少 50%</td>
+</tr>
+<tr>
+<td data-col="指标">走查总成本</td>
+<td data-col="口径">建样本、补路径和重复审查总人时，按三轮累计</td>
+<td data-col="建议目标">第三轮累计低于原流程，且关键问题检出数不下降</td>
+</tr>
+<tr>
+<td data-col="指标">入口防漏</td>
+<td data-col="口径">对照人工真值表，已复现或明确标出缺口的入口数 ÷ 已知入口数</td>
+<td data-col="建议目标">试点关键入口无静默遗漏，同时分列实际复现率</td>
+</tr>
+<tr>
+<td data-col="指标">修复后恢复</td>
+<td data-col="口径">连续 20 次受控样式保存，正确回到同条件场景的次数</td>
+<td data-col="建议目标">至少 19 次，其他均明确提示，过期画面误签 0 次</td>
+</tr>
+<tr>
+<td data-col="指标">换版可信度</td>
+<td data-col="口径">人工植入共享依赖、删除与新增变化，与系统提示逐个核对</td>
+<td data-col="建议目标">必查变更漏报 0，另记无关提醒占比，避免全选充数</td>
+</tr>
+<tr>
+<td data-col="指标">组件复用效果</td>
+<td data-col="口径">与逐页检查相比的重复展开次数、抽屉裁切与宿主缺陷检出数</td>
+<td data-col="建议目标">重复展开减少至少 30%，预埋宿主缺陷不漏检</td>
+</tr>
+<tr>
+<td data-col="指标">提报至验修</td>
+<td data-col="口径">从圈注到同事或本人重新看到问题现场的时间，分别统计手工、工作台主动请求和会话领取</td>
+<td data-col="建议目标">90% 的已录制样本一次重放成功。版本误改、隐私误传、未经人工签核均为 0</td>
+</tr>
+</tbody></table></div>
+</section><section id="s15"><div class="eyebrow"><span>SECTION　15</span><a href="#start">返回开头 ↑</a></div><h2>产品边界和后续演进</h2><p class="sub">1.0 先审 Web 项目，保留日后扩展的边界。</p><h3>什么属于 1.0</h3>
+<ul>
+<li><strong>审查对象仅为网页项目。</strong> 桌面、平板和手机宽度下的 Web 页面，包含单页应用、可启动的服务端渲染页面与静态站点。手机尺寸的浏览器预览不能当作 iOS、Android 原生应用或小程序实测。</li>
+<li><strong>本地优先。</strong> 不部署业务后端或数据库。进入工作台必须有有效的 ChatGPT 身份。身份仍有效且依赖已在本机时，可离线预览、查看 Git、人工打钩和比较历史。无有效身份时须联网登录。</li>
+<li><strong>交付顺序建议。</strong> 先验证登录、隔离预览与人工队列，再验证场景、标注、对比和双向协作。每个阶段有单独的验收周，首版发布前将所有 P0 串联。</li>
+</ul>
+<h3>如何留出扩展空间</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>未来方向</th>
+<th>可沿用</th>
+<th>需要重新设计和验证</th>
+</tr>
+</thead>
+<tbody><tr>
+<td data-col="未来方向">Gemini、Claude Code 等后续候选</td>
+<td data-col="可沿用">本地任务、材料预览、人工验收与审计</td>
+<td data-col="需要重新设计和验证">1.0 不展示入口、不引入 SDK。后续分别评估身份登录、模型授权、用量和执行能力，不预设可复用 ChatGPT 登录协议</td>
+</tr>
+<tr>
+<td data-col="未来方向">iOS / Android 原生应用</td>
+<td data-col="可沿用">项目、版本、场景、问题、对照和人工结论</td>
+<td data-col="需要重新设计和验证">安装包标识、模拟器与真机、系统权限、原生控件树、键盘和安全区</td>
+</tr>
+<tr>
+<td data-col="未来方向">小程序</td>
+<td data-col="可沿用">入口与状态清单、圈注、样本和覆盖关系</td>
+<td data-col="需要重新设计和验证">各平台开发工具、宿主登录与生命周期、分包、页面栈和运行限制</td>
+</tr>
+<tr>
+<td data-col="未来方向">长期存储与协作</td>
+<td data-col="可沿用">本机记录格式、摘要、来源和事件</td>
+<td data-col="需要重新设计和验证">后端、数据库、组织权限、多人冲突、备份恢复与由用户触发的迁移</td>
+</tr>
+</tbody></table></div>
+<h3>评审时先回答四个问题</h3>
+<ol>
+<li>产品看第 01、07、08、12 节，确认开始、续审、换版本和清理记录是否直观。</li>
+<li>前端看第 03、06、09、11、13 节，核实真实预览、共享依赖、改动范围与修复回退。</li>
+<li>UI/UX 看第 02、05、09、10 节，试想自己能否一眼看出差异、直接圈选、复用结论并返回原位。</li>
+<li>测试看第 04、07、08、14 节，用已知错误反向验证不会漏检、误改或误签。</li>
+</ol>
+<p><strong>文档状态</strong>　这是独立产品的 Web 1.0 设计与验收建议。示例项目、版本、控件数量、问题和效率指标仅用于说明。未实现桌面应用，未接入实际仓库或 ChatGPT 服务，未执行产品验收。引用的工具能力在对应章节附有官方资料。</p>
+</section><footer>前端审查工具　 ·　产品与技术设计　 /　 2026.12.17 <a href="#start">回到开头 ↑</a></footer></main></div></body></html>
