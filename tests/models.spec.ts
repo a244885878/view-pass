@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { authorize, expectBackground, launchBackground, logout, screenshot } from './support'
 
@@ -234,6 +235,80 @@ test('审查页账号气泡直接切换设置和模型下拉框，整段过程�
     await expect(backdrop).toHaveCount(0)
     await expect(account).toBeFocused({ timeout: 2000 })
     await expect(button(win, '通过并下一项')).toBeEnabled()
+    await expectBackground(app)
+  } finally {
+    await app.close()
+  }
+})
+
+test('网页已交给浏览器但加载失败时，可从客户端查看、复制用量链接或查服务状态', async () => {
+  const app = await launchBackground(test.info().outputPath('profile'))
+  try {
+    const win = await app.firstWindow()
+    await authorize(app, win, 'Usage', false, false)
+    await setup(app)
+    await app.evaluate(({ clipboard, shell }) => {
+      const log = Reflect.get(globalThis, 'calls') as string[]
+      clipboard.writeText = async (value) => {
+        if (Reflect.get(globalThis, 'writeDenied')) throw new Error('private data')
+        log.push('copy ' + value)
+      }
+      shell.openPath = async (path) => {
+        log.push('launch ' + path)
+        return Reflect.get(globalThis, 'launchDenied') ? 'private data' : ''
+      }
+    })
+    await fromSettings(win)
+    const panel = win.getByRole('tabpanel')
+    await expect(panel).toContainText('设置 → 用量')
+    expect(await calls(app)).toEqual([])
+    const usage = 'https://chatgpt.com/settings/usage'
+    await button(win, '查看额度').click()
+    await expect.poll(() => calls(app)).toEqual([usage])
+    await expect(panel).not.toContainText('已打开')
+    await button(win, '复制用量链接').click()
+    await expect(panel.getByText('已复制', { exact: true })).toBeVisible()
+    await button(win, '服务状态').click()
+    const expected = [usage, 'copy ' + usage, 'https://status.openai.com/']
+    await expect.poll(() => calls(app)).toEqual(expected)
+    await screenshot(win, 'usage-recovery')
+    if (
+      process.platform === 'darwin' &&
+      existsSync('/Applications/ChatGPT.app/Contents/Info.plist')
+    ) {
+      await app.evaluate(() => Reflect.set(globalThis, 'launchDenied', true))
+      await button(win, '打开客户端').click()
+      await expect(panel.getByText(/无法打开 ChatGPT 客户端/)).toBeVisible()
+      await app.evaluate(() => Reflect.set(globalThis, 'launchDenied', false))
+      await button(win, '打开客户端').click()
+      const entry = 'launch /Applications/ChatGPT.app'
+      expected.push(entry, entry)
+      await expect.poll(() => calls(app)).toEqual(expected)
+      await expect(panel.getByText(/无法打开 ChatGPT 客户端/)).toHaveCount(0)
+    } else {
+      await expect(button(win, '打开客户端')).toHaveCount(0)
+    }
+    await app.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows()[0]!.setSize(490, 590)
+      Reflect.set(globalThis, 'writeDenied', true)
+    })
+    await button(win, '复制用量链接').click()
+    await expect(panel.getByText(/复制失败/)).toBeVisible()
+    await expect(panel).not.toContainText('private data')
+    await screenshot(win, 'usage-compact')
+    expect(
+      await panel.locator('.modelUsage .ant-alert').evaluate((node) => {
+        const container = node.closest('.preferences')!
+        return node.getBoundingClientRect().bottom <= container.getBoundingClientRect().bottom + 1
+      }),
+    ).toBe(true)
+    expect(
+      await panel.locator('.modelUsage').evaluate((node) => node.scrollWidth <= node.clientWidth),
+    ).toBe(true)
+    await app.evaluate(() => Reflect.set(globalThis, 'writeDenied', false))
+    await button(win, '复制用量链接').click()
+    await expect(panel.getByText('已复制', { exact: true })).toBeVisible()
+    await expect.poll(() => calls(app)).toEqual([...expected, 'copy ' + usage])
     await expectBackground(app)
   } finally {
     await app.close()

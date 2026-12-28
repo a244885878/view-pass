@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, clipboard, dialog, shell, type BrowserWindow } from 'electron'
 import { ModelError, type AuthSession } from '@viewpass/auth'
@@ -11,12 +12,23 @@ import {
   type Output,
 } from '@viewpass/projects/contracts'
 
+const usagePage = 'https://chatgpt.com/settings/usage'
+const desktopApp = '/Applications/ChatGPT.app'
+const hasChatGPTDesktop = () =>
+  process.platform === 'darwin' && existsSync(join(desktopApp, 'Contents/Info.plist'))
+
 type Handlers = { [K in Command]: (input: Input<K>) => Output[K] | Promise<Output[K]> }
 
 function invoke<K extends Command>(handlers: Handlers, key: K, args: unknown) {
   const parsed = commands[key].safeParse(args)
   if (!parsed.success && key === 'copyVersionId') throw new ProjectError('无效的版本标识。')
-  if (!parsed.success && (key === 'setModel' || key === 'modelCatalog' || key === 'manageUsage'))
+  if (
+    !parsed.success &&
+    (key === 'setModel' ||
+      key === 'modelCatalog' ||
+      key === 'hasChatGPTDesktop' ||
+      key === 'manageUsage')
+  )
     throw new ProjectError('模型或用量请求无效。')
   if (!parsed.success)
     throw new ProjectError(
@@ -67,10 +79,23 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
       },
       setModel: ({ revision, slug }) =>
         preferences.setModel(revision, slug === null ? null : auth.requireModel(id, slug)),
-      manageUsage: async () => {
-        await shell.openExternal('https://chatgpt.com/settings/usage').catch(() => {
-          throw new ProjectError('无法打开系统浏览器，请在 ChatGPT 设置中查看用量。')
-        })
+      hasChatGPTDesktop,
+      manageUsage: async ({ action = 'web' }) => {
+        // 所有地址均固定在主进程。浏览器接收链接只代表请求已发出，无法确认页面加载结果。
+        if (action === 'copy') {
+          await clipboard.writeText(usagePage).catch(() => {
+            throw new ProjectError('用量链接复制失败，请重试。')
+          })
+        } else if (action === 'desktop') {
+          if (!hasChatGPTDesktop() || (await shell.openPath(desktopApp).catch(() => 'error')))
+            throw new ProjectError('无法打开 ChatGPT 客户端，请手动启动或使用网页版。')
+        } else {
+          await shell
+            .openExternal(action === 'status' ? 'https://status.openai.com/' : usagePage)
+            .catch(() => {
+              throw new ProjectError('无法打开系统浏览器，请检查默认浏览器设置。')
+            })
+        }
         return null
       },
       preferences: () => preferences.read(),

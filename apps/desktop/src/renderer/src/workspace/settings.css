@@ -68,3 +68,32 @@
 .modelUsage .ant-btn {
   align-self: center;
 }
+
+.usageOptions {
+  color: var(--quiet);
+  font-size: 13px;
+  margin-top: 4px;
+  padding: 9px 10px;
+  background: #f7f8fc;
+  border-radius: 8px;
+}
+.usageOptions .ant-btn {
+  font-size: 13px;
+  padding-inline: 5px;
+  gap: 5px;
+}
+.usageOptions .usageCopy {
+  min-width: 110px;
+}
+@media (max-height: 650px) {
+  .preferences.models {
+    gap: 12px;
+  }
+  .modelUsage {
+    padding-top: 12px;
+    gap: 8px;
+  }
+  .usageOptions {
+    margin-top: 0;
+  }
+}

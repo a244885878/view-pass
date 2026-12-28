@@ -222,7 +222,8 @@ export type ModelChoice = NonNullable<ModelPreference['selected']>
 export const commands = {
   modelCatalog: z.strictObject({}),
   setModel: z.strictObject({ revision: z.int().nonnegative(), slug: modelSlug.nullable() }),
-  manageUsage: z.strictObject({}),
+  hasChatGPTDesktop: z.strictObject({}),
+  manageUsage: z.strictObject({ action: z.enum(['web', 'copy', 'status', 'desktop']).optional() }),
   preferences: z.strictObject({}),
   setPreference: z.strictObject({
     revision: z.int().nonnegative(),
@@ -291,6 +292,7 @@ export type Input<K extends Command> = z.infer<(typeof commands)[K]>
 export interface Output {
   modelCatalog: { preference: ModelPreference; items: ModelChoice[]; issue?: string }
   setModel: ModelPreference
+  hasChatGPTDesktop: boolean
   manageUsage: null
   preferences: Preferences
   setPreference: Preferences

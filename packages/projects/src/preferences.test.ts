@@ -36,4 +36,10 @@ it('设置接口不接受界面传入的名称、令牌或外部地址', () => {
   ).toBe(false)
   expect(commands.modelCatalog.safeParse({ token: 'private' }).success).toBe(false)
   expect(commands.manageUsage.safeParse({ url: 'https://example.invalid' }).success).toBe(false)
+  for (const action of ['web', 'desktop', 'copy', 'status']) {
+    expect(commands.manageUsage.safeParse({ action }).success).toBe(true)
+    expect(commands.manageUsage.safeParse({ action, path: '/tmp/other.app' }).success).toBe(false)
+    expect(commands.manageUsage.safeParse({ action, text: 'arbitrary' }).success).toBe(false)
+  }
+  expect(commands.manageUsage.safeParse({ action: 'https://example.invalid' }).success).toBe(false)
 })

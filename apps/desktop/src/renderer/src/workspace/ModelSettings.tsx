@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Button, Flex, Select } from 'antd'
-import { ArrowUpRight, RefreshCw } from 'lucide-react'
-import type { Output } from '@viewpass/projects/contracts'
+import { Activity, ArrowUpRight, Check, Copy, Monitor, RefreshCw } from 'lucide-react'
+import type { Input, Output } from '@viewpass/projects/contracts'
 import { ModelSkeleton } from '../Loading'
 import { failure, type Client } from './client'
 
@@ -25,8 +25,6 @@ export function ModelSettings({
   const [loading, setLoading] = useState(true)
   const [attempt, retry] = useState(0)
   const [issue, warn] = useState('')
-  const [opening, setOpening] = useState(false)
-  const [usageIssue, warnUsage] = useState('')
   const writing = useRef(false)
 
   useEffect(() => {
@@ -77,19 +75,6 @@ export function ModelSettings({
     } finally {
       writing.current = false
       onSaving(false)
-    }
-  }
-
-  async function usage() {
-    if (opening) return
-    warnUsage('')
-    setOpening(true)
-    try {
-      await api('manageUsage', {})
-    } catch (error) {
-      warnUsage(message(error))
-    } finally {
-      setOpening(false)
     }
   }
 
@@ -160,23 +145,109 @@ export function ModelSettings({
         )}
         <p>选择仅保存在本机。当前版本不会调用模型或创建对话。</p>
       </div>
-      <div className="preferenceGroup modelUsage">
-        <div className="preferenceRow">
-          <div>
-            <h3>用量与额度</h3>
-            <p>在 ChatGPT 查看套餐用量和应用限额。请确认浏览器登录的是同一账号和工作区。</p>
-          </div>
-          <Button
-            onClick={() => void usage()}
-            loading={opening}
-            icon={<ArrowUpRight size={15} />}
-            iconPlacement="end"
-          >
-            查看额度
-          </Button>
-        </div>
-        {usageIssue && <Alert type="error" showIcon title={usageIssue} />}
-      </div>
+      <UsagePanel api={api} />
     </section>
+  )
+}
+
+type UsageAction = NonNullable<Input<'manageUsage'>['action']>
+
+function UsagePanel({ api }: { api: Client }) {
+  const [desktop, setDesktop] = useState(false)
+  const [pending, setPending] = useState<UsageAction>()
+  const [issue, warn] = useState('')
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    void api('hasChatGPTDesktop', {})
+      .then((available) => {
+        if (active) setDesktop(available)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [api])
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1800)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  function action(key: UsageAction) {
+    return {
+      loading: pending === key,
+      disabled: !!pending && pending !== key,
+      onClick: async () => {
+        if (pending) return
+        setPending(key)
+        setCopied(false)
+        warn('')
+        try {
+          await api('manageUsage', { action: key })
+          if (key === 'copy') setCopied(true)
+        } catch (error) {
+          warn(message(error))
+        } finally {
+          setPending(undefined)
+        }
+      },
+    }
+  }
+
+  return (
+    <div className="preferenceGroup modelUsage">
+      <div className="preferenceRow">
+        <div>
+          <h3>用量与额度</h3>
+          <p>在 ChatGPT 的「设置 → 用量」查看额度。请确认账号和工作区与此处一致。</p>
+        </div>
+        <Button
+          {...action('web')}
+          title="在系统浏览器打开用量页"
+          icon={<ArrowUpRight size={15} />}
+          iconPlacement="end"
+        >
+          查看额度
+        </Button>
+      </div>
+      <Flex align="center" gap={4} wrap className="usageOptions">
+        <span>网页打不开？</span>
+        {desktop && (
+          <Button
+            {...action('desktop')}
+            type="link"
+            size="small"
+            icon={<Monitor size={14} />}
+            title="打开 ChatGPT 客户端后，选择「设置 → 用量」"
+          >
+            打开客户端
+          </Button>
+        )}
+        <Button
+          {...action('copy')}
+          type="link"
+          size="small"
+          className="usageCopy"
+          aria-label="复制用量链接"
+          title="复制用量页链接，在其他浏览器或无痕窗口中打开"
+          icon={copied ? <Check size={14} /> : <Copy size={14} />}
+        >
+          <span aria-live="polite">{copied ? '已复制' : '复制用量链接'}</span>
+        </Button>
+        <Button
+          {...action('status')}
+          type="link"
+          size="small"
+          title="查看 OpenAI 服务状态"
+          icon={<Activity size={14} />}
+        >
+          服务状态
+        </Button>
+      </Flex>
+      {issue && <Alert type="error" showIcon title={issue} />}
+    </div>
   )
 }
