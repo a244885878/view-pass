@@ -16,6 +16,8 @@ import type { Project, Repository, Version } from '@viewpass/projects/contracts'
 import { art } from '../illustrations'
 import { EditVersion, Sha, VersionDialog } from './VersionDialog'
 import { client, failure, formatDate, sourceLabel } from './client'
+import { BookOpen, Play } from 'lucide-react'
+import { Studio } from './Studio'
 import './library.css'
 
 function Cover() {
@@ -46,7 +48,8 @@ function Cover() {
 }
 
 type Dialog = { repo: Repository; project?: Project } | { project: Project; version: Version }
-export function Library({ sessionId }: { sessionId: string }) {
+export function Library({ sessionId, obscured }: { sessionId: string; obscured: boolean }) {
+  const [opened, setOpened] = useState<{ project: Project; version: Version }>()
   const api = useMemo(() => client(sessionId), [sessionId])
   const [projects, setProjects] = useState<Project[]>()
   const [selected, select] = useState<string>()
@@ -80,6 +83,19 @@ export function Library({ sessionId }: { sessionId: string }) {
     setQuery('')
     setDialog(undefined)
   }
+  async function openExample() {
+    if (busy) return
+    setBusy(true)
+    try {
+      const project = await api('example', {})
+      saved(project)
+      setOpened({ project, version: project.versions[0]! })
+    } catch (e) {
+      setError(failure(e))
+    } finally {
+      setBusy(false)
+    }
+  }
   const common = {
     api,
     saved,
@@ -94,6 +110,17 @@ export function Library({ sessionId }: { sessionId: string }) {
       .toLowerCase()
       .includes(query.toLowerCase().trim()),
   )
+  if (opened)
+    return (
+      <Studio
+        api={api}
+        {...opened}
+        sessionId={sessionId}
+        obscured={obscured}
+        close={() => setOpened(undefined)}
+      />
+    )
+  const example = project?.root === 'viewpass:academy'
   return (
     <section className="library" aria-label="项目工作台">
       {error && (
@@ -125,6 +152,14 @@ export function Library({ sessionId }: { sessionId: string }) {
               onClick={() => choose()}
             >
               添加本地项目
+            </Button>
+            <Button
+              size="large"
+              icon={<BookOpen size={17} />}
+              disabled={busy}
+              onClick={openExample}
+            >
+              体验示例项目
             </Button>
           </div>
           <p className="privacyHint">项目保存在本机，不会上传代码或修改原仓库。</p>
@@ -167,6 +202,15 @@ export function Library({ sessionId }: { sessionId: string }) {
               ))}
               {filtered?.length === 0 && <p>没有匹配的项目</p>}
             </div>
+            <Button
+              type="text"
+              className="tryExample"
+              disabled={busy}
+              icon={<BookOpen size={15} />}
+              onClick={openExample}
+            >
+              体验示例项目
+            </Button>
           </nav>
           <div className="projectView" key={project.id}>
             <div className="projectTitle">
@@ -176,26 +220,28 @@ export function Library({ sessionId }: { sessionId: string }) {
                   <FolderGit2 size={15} />
                   <span dir="rtl" title={project.root}>
                     <bdi dir="ltr">
-                      {project.root}
+                      {example ? '内置示例项目' : project.root}
                       {project.directory === '.' ? '' : '/' + project.directory}
                     </bdi>
                   </span>
                 </p>
               </div>
-              <Button
-                type="primary"
-                icon={<Plus size={16} />}
-                loading={busy}
-                onClick={() => choose(project)}
-              >
-                新建版本
-              </Button>
+              {!example && (
+                <Button
+                  type="primary"
+                  icon={<Plus size={16} />}
+                  loading={busy}
+                  onClick={() => choose(project)}
+                >
+                  新建版本
+                </Button>
+              )}
             </div>
             <div className="versionHeading">
               <h2>
                 审查版本 <span>{project.versions.length}</span>
               </h2>
-              <span>每个版本固定到创建时的提交</span>
+              <span>{example ? '示例数据只在本机使用' : '每个版本固定到创建时的提交'}</span>
             </div>
             <ol className="versionList">
               {project.versions.map((v) => {
@@ -223,13 +269,21 @@ export function Library({ sessionId }: { sessionId: string }) {
                           <Icon size={14} />
                           {sourceLabel(v.source)}
                         </span>
-                        <Sha sha={v.sha} />
+                        {!example && <Sha sha={v.sha} />}
                         <span>{v.app.framework}</span>
                       </div>
                       <p>{v.subject || '无提交说明'}</p>
                       {v.note && <p className="versionNote">{v.note}</p>}
                     </div>
                     <div className="versionInfo">
+                      <Button
+                        type="primary"
+                        ghost
+                        icon={<Play size={14} />}
+                        onClick={() => setOpened({ project, version: v })}
+                      >
+                        打开预览
+                      </Button>
                       <time dateTime={new Date(v.createdAt).toISOString()}>
                         创建于 {formatDate(v.createdAt)}
                       </time>

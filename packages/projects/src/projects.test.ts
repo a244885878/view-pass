@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { Records } from './storage'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { Projects, oneObject } from './index'
+import { Projects, oneObject, commitSite } from './index'
 import type { Input } from './contracts'
 
 let temp: string
@@ -222,4 +223,34 @@ it('T31 记录原子替换后回执中断，按本轮编号重试只保留一条
   } finally {
     spy.mockRestore()
   }
+})
+it('T14 仅预览固定应用已提交的网页文件，入口、符号链接与编译依赖分开处理', async () => {
+  const { session, controller } = setup()
+  const add = (file: string, data: string) => writeFileSync(join(root, 'apps/site', file), data)
+  add('中文.html', '页面二')
+  add('main.css', 'body{color:green}')
+  add('app.html', '<script type="module" src="/src/main.tsx"></script>')
+  symlinkSync('index.html', join(root, 'apps/site/alias.html'))
+  git('add', '.')
+  git('commit', '-m', '新增页面')
+  const { input } = await prepare(session)
+  const project = await session.create({ ...input, expected: git('rev-parse', 'HEAD') })
+  add('index.html', '工作区内容')
+  const site = await commitSite(project, project.versions[0]!, controller.signal)
+  expect(site.routes).toEqual(['/', '/%E4%B8%AD%E6%96%87.html', '/app.html'])
+  expect((await site.read('/', true))?.body.toString()).toBe('课程目录')
+  expect((await site.read('/中文.html?token=no', true))?.body.toString()).toBe('页面二')
+  expect((await site.read('/main.css', false))?.body.toString()).toBe('body{color:green}')
+  for (const route of ['/alias.html', '/docs/index.html', '/package.json', '/main.css'])
+    expect(await site.read(route, true)).toBeUndefined()
+  await expect(site.read('/app.html', true)).rejects.toThrow(/需要编译/)
+  add('large.jpg', 'version https://git-lfs.github.com/spec/v1\noid sha256:placeholder')
+  git('add', 'apps/site/large.jpg')
+  git('commit', '-m', '增加未展开资源')
+  const { input: more } = await prepare(session)
+  const updated = await session.create({ ...more, expected: git('rev-parse', 'HEAD') })
+  await expect(commitSite(updated, updated.versions[0]!, controller.signal)).rejects.toThrow(
+    /Git LFS/,
+  )
+  expect((await site.read('/', true))?.body.toString()).toBe('课程目录')
 })

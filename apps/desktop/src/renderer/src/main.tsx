@@ -134,12 +134,15 @@ function Waiting() {
 
 function Workbench({ session }: { session: SignedIn }) {
   const [confirm, setConfirm] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   return (
     <main className="workbench">
       <title>ViewPass · 工作台</title>
       <header>
         <Brand />
         <Popover
+          open={accountOpen}
+          onOpenChange={setAccountOpen}
           placement="bottomRight"
           trigger="click"
           content={
@@ -168,7 +171,7 @@ function Workbench({ session }: { session: SignedIn }) {
           退出登录
         </Button>
       </header>
-      <Library sessionId={session.sessionId} />
+      <Library sessionId={session.sessionId} obscured={accountOpen || confirm} />
       <Modal
         open={confirm}
         centered

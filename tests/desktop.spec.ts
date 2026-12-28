@@ -26,7 +26,7 @@ test('登录窗口隔离、功能预览、取消重试和拒绝授权', async ()
       })),
     ).toEqual({
       node: false,
-      bridge: ['cancel', 'getState', 'onChange', 'signIn', 'signOut', 'workspace'],
+      bridge: ['cancel', 'getState', 'onChange', 'onPreview', 'signIn', 'signOut', 'workspace'],
     })
     await win.evaluate(() => document.fonts.ready)
     await win.getByText('登录会消耗 ChatGPT 额度吗？').click()

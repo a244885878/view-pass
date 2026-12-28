@@ -7,6 +7,7 @@ import {
   nativeImage,
   net,
   powerMonitor,
+  protocol,
   shell,
   type IpcMainInvokeEvent,
 } from 'electron'
@@ -14,6 +15,14 @@ import { AuthSession, chatGPTProvider } from '@viewpass/auth'
 import { channels } from '@viewpass/shared'
 import { registrationStore } from './registration'
 import { workspace } from './workspace'
+import { scheme } from './preview'
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
+])
 
 // 自动化测试保留真实渲染和 IPC，全程不展示原生窗口或切换前台应用。
 const backgroundTest = !app.isPackaged && process.env.VIEWPASS_TEST_BACKGROUND === '1'

@@ -5,5 +5,6 @@ export default defineConfig({
   workers: 1,
   preserveOutput: 'never',
   timeout: 30_000,
+  use: { actionTimeout: 8_000 },
   reporter: 'list',
 })

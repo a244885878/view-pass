@@ -60,7 +60,10 @@ const versionSchema = commitSchema.extend({
   name: label,
   note: memo,
   createdAt: z.number().int(),
-  source: sourceSchema,
+  source: z.union([
+    sourceSchema,
+    z.strictObject({ kind: z.literal('example'), value: z.literal('academy') }),
+  ]),
   app: appSchema,
 })
 export type Version = z.infer<typeof versionSchema>
@@ -100,7 +103,43 @@ export interface Snapshot extends Commit {
   warnings: string[]
 }
 
+export type PageSource = 'commit' | 'example' | 'service'
+export type PreviewState = {
+  runId: string
+  status: 'loading' | 'ready' | 'error'
+  source: PageSource
+  route: string
+  routes: string[]
+  title: string
+  verified: boolean
+  message: string
+}
+export type PreviewListener = (sessionId: string, state: PreviewState) => void
+const position = z.int().min(0).max(32768)
+export const versionKey = { projectId: id, versionId: id }
 export const commands = {
+  example: z.strictObject({}),
+  preview: z.strictObject({
+    ...versionKey,
+    runId: id,
+    route: z.string().trim().max(2048),
+    service: z
+      .strictObject({ origin: z.string().trim().max(96), approved: z.literal(true) })
+      .optional(),
+  }),
+  frame: z.strictObject({
+    runId: id,
+    bounds: z
+      .strictObject({
+        x: position,
+        y: position,
+        width: position,
+        height: position,
+        scale: z.number().min(0.25).max(1),
+      })
+      .nullable(),
+  }),
+  stop: z.strictObject({ runId: id }),
   list: z.strictObject({}),
   choose: z.strictObject({ projectId: id.optional() }),
   inspect: z.strictObject({ ticket: id, source: sourceSchema }),
@@ -124,6 +163,10 @@ export const commands = {
 export type Command = keyof typeof commands
 export type Input<K extends Command> = z.infer<(typeof commands)[K]>
 export interface Output {
+  example: Project
+  preview: null
+  frame: null
+  stop: null
   list: Project[]
   choose: Repository | null
   inspect: Snapshot

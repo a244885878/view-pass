@@ -14,7 +14,8 @@ export function client(sessionId: string) {
 
 export type Client = ReturnType<typeof client>
 
-export function sourceLabel(source: Source) {
+export function sourceLabel(source: Source | { kind: 'example'; value: 'academy' }) {
+  if (source.kind === 'example') return '内置示例'
   if (source.kind === 'commit') return '指定提交'
   return source.value.replace(/^refs\/(heads|tags|remotes)\//, '')
 }

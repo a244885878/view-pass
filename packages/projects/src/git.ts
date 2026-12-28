@@ -398,3 +398,12 @@ export async function inspectSource(
   }
   return { ...commit, apps, files: files.length, warnings }
 }
+
+export async function verifyWorkingCopy(root: string, expected: string, signal: AbortSignal) {
+  const head = await git(root, ['rev-parse', '--verify', 'HEAD'], signal)
+  if (head !== expected)
+    throw new ProjectError('开发服务所在仓库的提交与本版不符。请使用对应本机版本。')
+  const dirty = await changes(root, signal)
+  if (!dirty || dirty.count)
+    throw new ProjectError('无法确认开发服务工作区与所选提交一致。请检查本机改动，或使用固定副本。')
+}

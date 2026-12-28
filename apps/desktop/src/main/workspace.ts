@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, dialog, type BrowserWindow } from 'electron'
 import type { AuthSession } from '@viewpass/auth'
+import { Preview, example } from './preview'
 import { ProjectError, Projects } from '@viewpass/projects'
 import {
   commands,
@@ -20,12 +21,20 @@ function invoke<K extends Command>(handlers: Handlers, key: K, args: unknown) {
 
 export function workspace(win: BrowserWindow, auth: AuthSession) {
   let current: { id: string; handlers: Handlers } | undefined
+  let active: Preview | undefined
+  win.webContents.on('did-start-navigation', (event) => {
+    if (event.isMainFrame && !event.isSameDocument) active?.stop()
+  })
+  win.webContents.on('render-process-gone', () => active?.stop())
+  win.once('close', () => active?.stop())
   function open(id: string) {
     const guard = () => auth.requireAccount(id)
     const { partition, signal } = guard()
     if (current?.id === id) return current.handlers
     const root = join(app.getPath('userData'), 'accounts', partition)
     const projects = new Projects(root, signal, guard)
+    const preview = new Preview(win, id, projects, guard)
+    active = preview
     async function select() {
       const result = await dialog.showOpenDialog(win, {
         title: '选择本机 Git 项目',
@@ -36,6 +45,10 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
     }
     const handlers: Handlers = {
       list: () => projects.list(),
+      example: () => projects.example(example().digest),
+      preview: (input) => preview.start(input),
+      frame: (input) => preview.frame(input),
+      stop: (input) => preview.stop(input.runId),
       choose: (input) => projects.choose(input, select),
       inspect: (input) => projects.inspect(input),
       create: (input) => projects.create(input),
@@ -45,6 +58,8 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
     signal.addEventListener(
       'abort',
       () => {
+        preview.stop()
+        if (active === preview) active = undefined
         if (current?.id === id) current = undefined
       },
       { once: true },

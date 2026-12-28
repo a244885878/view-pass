@@ -30,12 +30,58 @@ export class Projects {
     return project
   }
 
+  version({ projectId, versionId }: { projectId: string; versionId: string }) {
+    const project = this.get(projectId)
+    const version = project.versions.find((v) => v.id === versionId)
+    if (!version) throw new ProjectError('当前项目没有这个版本。')
+    return { project, version }
+  }
+
+  example(digest: string) {
+    const previous = this.list().find((p) => p.root === 'viewpass:academy')
+    if (previous?.versions[0]?.sha === digest) return previous
+    const now = Date.now()
+    const name = '森屿学社'
+    return this.records.write({
+      format: 1,
+      id: previous?.id ?? randomUUID(),
+      name,
+      root: 'viewpass:academy',
+      directory: '.',
+      revision: (previous?.revision ?? 0) + 1,
+      updatedAt: now,
+      versions: [
+        {
+          id: randomUUID(),
+          name: '课程与预约',
+          note: '内置示例 · 所有操作仅使用本地示例数据',
+          source: { kind: 'example', value: 'academy' },
+          sha: digest,
+          tree: digest,
+          subject: '课程目录与课程详情',
+          committedAt: now,
+          createdAt: now,
+          app: {
+            name,
+            directory: '.',
+            framework: 'React + Vite',
+            manager: 'pnpm',
+            node: '',
+            script: null,
+          },
+        },
+        ...(previous?.versions ?? []),
+      ],
+    })
+  }
+
   async choose({ projectId }: Input<'choose'>, select: () => Promise<string | undefined>) {
     this.guard()
     const ticket = randomUUID()
     this.choosing = ticket
     this.selected = undefined
     const project = projectId ? this.get(projectId) : undefined
+    if (project?.root === 'viewpass:academy') throw new ProjectError('示例项目使用内置版本。')
     const path = project?.root ?? (await select())
     this.guard()
     if (!path) return null
@@ -135,3 +181,6 @@ export class Projects {
     })
   }
 }
+
+export { builtInSite, commitSite, routePath, type Site } from './site'
+export { serviceSite, VersionMismatchError } from './service'
