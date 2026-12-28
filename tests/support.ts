@@ -5,12 +5,11 @@ import { join, resolve } from 'node:path'
 import { _electron as electron, expect } from '@playwright/test'
 
 const desktop = resolve('apps/desktop')
-const executablePath = desktopExecutable()
 
-export function launchBackground(profile: string) {
+export function launchBackground(profile: string, root = desktop) {
   return electron.launch({
-    executablePath,
-    args: [desktop, '--user-data-dir=' + profile, '--start-hidden'],
+    executablePath: desktopExecutable(root),
+    args: [root, '--user-data-dir=' + profile, '--start-hidden'],
     env: { ...process.env, VIEWPASS_TEST_BACKGROUND: '1' },
   })
 }

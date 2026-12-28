@@ -4,12 +4,12 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
 // macOS 从应用包读取菜单栏名称。保留原来的开发可执行文件和依赖，仅为本项目准备本地启动包。
-export function desktopExecutable() {
+export function desktopExecutable(root = import.meta.dirname) {
   const require = createRequire(import.meta.url)
   const executable: string = require('electron')
   if (process.platform !== 'darwin') return executable
   const source = dirname(dirname(executable))
-  const cache = join(import.meta.dirname, 'out', 'runtime')
+  const cache = join(root, 'out', 'runtime')
   const version: string = require('electron/package.json').version
   const release = join(cache, version + '-' + process.arch)
   const appName = 'ViewPass.app'

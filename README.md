@@ -27,7 +27,9 @@ pnpm dev
 
 首次安装需要下载对应平台的 Electron 运行时。此后可直接运行 `pnpm dev`。同一用户目录只允许一个实例，切换开发版和构建版前请退出原窗口。
 
-macOS 下，`pnpm dev` 和 `pnpm start` 首次启动时会在 `apps/desktop/out/runtime/` 准备并复用带 ViewPass 名称的本地运行时。可以随构建产物一起清理，原始 Electron 依赖和账号数据不受影响。「ViewPass → 设置…」可用 ⌘, 打开。「显示 → 刷新预览」可用 ⌘R 刷新当前网页。弹窗打开时这两个操作暂不可用。
+macOS 下，`pnpm dev` 和 `pnpm start` 会在 `apps/desktop/out/runtime/` 按 Electron 版本和架构准备并复用 ViewPass 本地运行时。每次成功加载窗口后，应用会自动清理闲置的旧运行时，保留当前使用的版本。如果旧版本仍在运行或无法确认归属，下次启动时会重新检查。原始 Electron 依赖和账号数据不受影响。
+
+「ViewPass → 设置…」可用 ⌘, 打开。「显示 → 刷新预览」可用 ⌘R 刷新当前网页。弹窗打开时这两个操作暂不可用。
 
 ## 导入项目与固定版本
 

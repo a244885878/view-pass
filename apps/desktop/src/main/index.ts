@@ -17,6 +17,7 @@ import { registrationStore } from './registration'
 import { workspace } from './workspace'
 import { scheme } from './preview'
 import { installMenu } from './menu'
+import { pruneRuntimes } from './runtime-cache'
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -156,6 +157,15 @@ function launch() {
     auth.close()
     app.quit()
   })
+  if (process.platform === 'darwin' && !app.isPackaged) {
+    // 新运行时成功加载工作台或登录页后再回收旧版本，清理失败不影响启动。
+    web.once('did-finish-load', () => {
+      if (web.getURL() === entry)
+        void pruneRuntimes(app.getAppPath()).catch(() => {
+          console.warn('无法核对本机运行时，已跳过本次清理。')
+        })
+    })
+  }
   void win.loadURL(entry)
   void auth.start()
 }

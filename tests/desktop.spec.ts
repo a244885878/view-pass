@@ -1,5 +1,8 @@
 import {
+  copyFileSync,
   existsSync,
+  realpathSync,
+  symlinkSync,
   readFileSync,
   readdirSync,
   writeFileSync,
@@ -7,7 +10,8 @@ import {
   renameSync,
   rmdirSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { desktopExecutable } from '../apps/desktop/runtime'
 import { expect, test } from '@playwright/test'
 import { launchBackground, expectBackground, authorize, logout } from './support'
 test('登录窗口隔离、功能预览、取消重试和拒绝授权', async () => {
@@ -198,6 +202,33 @@ test('T37、T49–51 升级、真实加密、跨进程恢复、退出和同名�
     win = await app.firstWindow()
     await expect(win.getByRole('button', { name: '使用 ChatGPT 登录' })).toBeVisible()
     await expect(win.getByText('合成账号A')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('macOS 启动后清理旧运行时，包含实际的 ASAR 文件', async () => {
+  test.skip(process.platform !== 'darwin', '只有 macOS 使用本地应用包缓存')
+  const copy = test.info().outputPath('desktop')
+  mkdirSync(join(copy, 'out'), { recursive: true })
+  const root = realpathSync(copy)
+  copyFileSync('apps/desktop/package.json', join(root, 'package.json'))
+  for (const name of ['resources', 'out/main', 'out/preload', 'out/renderer'])
+    symlinkSync(resolve('apps/desktop', name), join(root, name))
+
+  // 在独立测试目录改名模拟升级，不能改动用户实际运行的应用包。
+  const executable = desktopExecutable(root)
+  const cache = join(root, 'out', 'runtime')
+  const previous = join(cache, '0.0.1-arm64')
+  renameSync(join(cache, readdirSync(cache)[0]!), previous)
+  expect(existsSync(join(previous, 'ViewPass.app/Contents/Resources/default_app.asar'))).toBe(true)
+
+  const app = await launchBackground(test.info().outputPath('profile'), root)
+  try {
+    await expect(await app.firstWindow()).toHaveTitle('ViewPass · 登录')
+    await expect.poll(() => existsSync(previous)).toBe(false)
+    expect(existsSync(executable)).toBe(true)
+    await expectBackground(app)
   } finally {
     await app.close()
   }
