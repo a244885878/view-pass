@@ -26,6 +26,7 @@ import { failure, sourceLabel } from './client'
 import { Canvas, ServiceDialog, usePreview, type Props, type Target } from './PreviewPane'
 import { BlockDialog, EntryDialog } from './ReviewDialogs'
 import { Directory, Inspector, groupItems } from './ReviewPanels'
+import { useDialog } from './overlays'
 import './studio.css'
 
 type Dialog = 'add' | 'correct' | 'block' | 'service' | 'directory' | 'inspector'
@@ -44,7 +45,7 @@ export function Studio(props: Props & { initial: Review }) {
   const groups = groupItems(record.items)
   const [device, setDevice] = useState(current.width)
   const [target, navigate] = useState<Target>({ route: current.route })
-  const [dialog, show] = useState<Dialog>()
+  const { value: dialog, show, dismiss, visibility, closing } = useDialog<Dialog>()
   const [busy, saving] = useState(false)
   const [issue, warn] = useState('')
   const [uncertain, requireRead] = useState(false)
@@ -77,16 +78,21 @@ export function Studio(props: Props & { initial: Review }) {
     visit(to.route)
   }
   function open(next?: Dialog) {
-    if (lock.current || (uncertain && next)) return
-    if (!uncertain) warn('')
-    show(next)
+    if (closing || lock.current || (uncertain && next)) return
+    if (next) {
+      warn('')
+      show(next)
+    } else {
+      dismiss(() => {
+        if (!uncertain) warn('')
+      })
+    }
   }
   async function submit(action: ReviewAction | { type: 'reload' }) {
-    if (lock.current || obscured) return
+    if (lock.current || obscured || closing) return
     if (uncertain && action.type !== 'reload') return
     if (action.type === 'select' && action.itemId === current.id) {
-      open()
-      reset()
+      dismiss(() => reset())
       return
     }
     lock.current = true
@@ -103,33 +109,30 @@ export function Studio(props: Props & { initial: Review }) {
               action,
             })
       requireRead(false)
-      if (!value.active) {
-        close()
-        return
-      }
-      setRecord(value)
-      if (action.type !== 'complete') show(undefined)
-      if (
-        value.currentId !== current.id ||
-        action.type === 'reload' ||
-        action.type === 'undo' ||
-        action.type === 'correct'
-      )
-        reset(chosen(value))
+      if (!value.active) return dismiss(close)
+      if (action.type === 'complete') return setRecord(value)
+      dismiss(() => {
+        setRecord(value)
+        if (
+          value.currentId !== current.id ||
+          action.type === 'reload' ||
+          action.type === 'undo' ||
+          action.type === 'correct'
+        )
+          reset(chosen(value))
+      })
     } catch (e) {
       // 文件可能已替换，但保存回执未送达。先核对权威记录，绝不重放判断。
       try {
         if (action.type === 'reload') throw e
         const saved = await api('readReview', key)
-        if (!saved.active) {
-          close()
-          return
-        }
+        if (!saved.active) return dismiss(close)
         if (saved.revision !== record.revision) {
-          setRecord(saved)
-          reset(chosen(saved))
-          show(undefined)
-          warn('记录已变化，已重新读取本机进度。请核对当前项。')
+          dismiss(() => {
+            setRecord(saved)
+            reset(chosen(saved))
+            warn('记录已变化，已重新读取本机进度。请核对当前项。')
+          })
         } else warn(failure(e))
       } catch {
         requireRead(true)
@@ -142,9 +145,10 @@ export function Studio(props: Props & { initial: Review }) {
   }
   function toggleService() {
     if (target.service) {
-      open()
-      navigate({ route: current.route })
-      setDevice(current.width)
+      dismiss(() => {
+        navigate({ route: current.route })
+        setDevice(current.width)
+      })
     } else open('service')
   }
   const common = { record, groups, current, busy: busy || uncertain, submit }
@@ -168,7 +172,7 @@ export function Studio(props: Props & { initial: Review }) {
       action={
         <>
           {uncertain && (
-            <Button type="text" size="small" onClick={close}>
+            <Button type="text" size="small" onClick={() => dismiss(close)}>
               返回列表
             </Button>
           )}
@@ -180,6 +184,7 @@ export function Studio(props: Props & { initial: Review }) {
     />
   )
   const dialogs = {
+    visibility,
     error: problem,
     busy: busy || uncertain,
     submit,
@@ -388,13 +393,11 @@ export function Studio(props: Props & { initial: Review }) {
       {inspector}
       {dialog === 'service' && (
         <ServiceDialog
+          visibility={visibility}
           initial={target.service}
           version={version}
           cancel={dialogs.cancel}
-          confirm={(service) => {
-            open()
-            navigate({ service, route: current.route })
-          }}
+          confirm={(service) => dismiss(() => navigate({ service, route: current.route }))}
         />
       )}
       {(dialog === 'add' || dialog === 'correct') && (
@@ -422,7 +425,7 @@ export function Studio(props: Props & { initial: Review }) {
         <Modal
           className="reviewOverlay"
           centered
-          open
+          {...visibility}
           footer={null}
           onCancel={dialogs.cancel}
           width={420}

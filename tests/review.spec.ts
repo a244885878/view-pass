@@ -175,7 +175,7 @@ test('补录入口、切换宽度和受阻说明均能续审，另一账号不�
   }
 })
 
-test('窄窗口目录、检查清单和工具栏可操作，切换弹窗隐藏预览', async () => {
+test('窄窗口目录、检查清单和工具栏可操作，切换弹窗保留画面并隔离预览交互', async () => {
   const app = await launchBackground(test.info().outputPath('profile'))
   try {
     const win = await profile(app)
@@ -204,6 +204,7 @@ test('窄窗口目录、检查清单和工具栏可操作，切换弹窗隐藏�
     await button(win, '打开审查目录').click()
     await expect.poll(() => visible(app)).toBe(false)
     await expect(win.getByRole('dialog').getByRole('textbox', { name: '搜索审查项' })).toBeVisible()
+    await expect(win.locator('.viewport img')).toBeVisible()
     await screenshot(win, 'compact-directory')
     await win.getByRole('dialog').getByRole('textbox', { name: '搜索审查项' }).fill('选课')
     await button(win, '选课问卷 · 手机').click()
@@ -214,6 +215,7 @@ test('窄窗口目录、检查清单和工具栏可操作，切换弹窗隐藏�
     await button(win, '打开检查清单').click()
     await expect.poll(() => visible(app)).toBe(false)
     await expect(win.getByRole('dialog').getByText('已审 1/12')).toBeVisible()
+    await expect(win.locator('.viewport img')).toBeVisible()
     await screenshot(win, 'compact-stats')
     await win.keyboard.press('Escape')
     await expect.poll(() => visible(app)).toBe(true)
@@ -338,6 +340,7 @@ test('对话偏好按账号隔离并默认关闭，设置不外发，关闭自�
     await expect(resume()).toBeChecked()
     await expect(chat()).not.toBeChecked()
     await expect(codex()).not.toBeChecked()
+    await expect(win.locator('.viewport img')).toBeVisible()
     await screenshot(win, 'prefs')
     await chat().click()
     await expect(chat()).toBeChecked()

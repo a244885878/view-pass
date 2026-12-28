@@ -234,6 +234,7 @@ export const commands = {
       .strictObject({ origin: z.string().trim().max(96), approved: z.literal(true) })
       .optional(),
   }),
+  backdrop: z.strictObject({ runId: id }),
   frame: z.strictObject({
     runId: id,
     bounds: z
@@ -244,6 +245,7 @@ export const commands = {
         height: position,
         device: entrySchema.shape.width,
         scale: z.number().min(0.25).max(1),
+        covered: z.boolean(),
       })
       .nullable(),
   }),
@@ -279,6 +281,7 @@ export interface Output {
   review: Review
   example: Project
   preview: null
+  backdrop: string | null
   frame: null
   stop: null
   list: Project[]

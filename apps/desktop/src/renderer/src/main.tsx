@@ -17,6 +17,7 @@ import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
 import { SettingsDialog } from './workspace/SettingsDialog'
 import { Library } from './workspace/Library'
+import { PreviewLayerProvider, useDialog } from './workspace/overlays'
 import { version } from '../../../package.json'
 import logo from '../../../resources/viewpass.svg'
 import './style.css'
@@ -51,12 +52,7 @@ function Brand() {
 
 function SignIn({ issue, accounts, recent }: Extract<AuthState, { status: 'signed-out' }>) {
   const [account, selectAccount] = useState(recent)
-  const [target, chooseAccount] = useState<number | null | undefined>()
-  function proceed() {
-    if (target === undefined) return
-    chooseAccount(undefined)
-    void signIn(target)
-  }
+  const { value: target, show: chooseAccount, visibility, dismiss } = useDialog<number | null>()
   return (
     <>
       <h1>登录 ViewPass</h1>
@@ -89,11 +85,13 @@ function SignIn({ issue, accounts, recent }: Extract<AuthState, { status: 'signe
         </Button>
       )}
       <Modal
-        open={target !== undefined}
+        {...visibility}
         title="使用 ChatGPT 登录 ViewPass"
         centered
-        onCancel={() => chooseAccount(undefined)}
-        onOk={proceed}
+        onCancel={() => dismiss()}
+        onOk={() => {
+          if (target !== undefined) dismiss(() => void signIn(target))
+        }}
         okText="前往浏览器"
         cancelText="取消"
       >
@@ -135,10 +133,17 @@ function Waiting() {
   )
 }
 
-function Workbench({ session }: { session: SignedIn }) {
-  const [confirm, setConfirm] = useState(false)
-  const [settings, setSettings] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
+function Workbench({
+  session,
+  requestLogout,
+  confirming,
+}: {
+  session: SignedIn
+  requestLogout: () => void
+  confirming: boolean
+}) {
+  const settings = useDialog<true>()
+  const account = useDialog<true>()
   return (
     <main className="workbench">
       <title>ViewPass · 工作台</title>
@@ -146,8 +151,11 @@ function Workbench({ session }: { session: SignedIn }) {
         <Brand />
         <div id="projectContext" />
         <Popover
-          open={accountOpen}
-          onOpenChange={setAccountOpen}
+          open={account.visibility.open}
+          onOpenChange={(open) => (open ? account.show(true) : account.dismiss())}
+          afterOpenChange={(open) => {
+            if (!open && account.closing) account.visibility.afterClose()
+          }}
           placement="bottomRight"
           trigger="click"
           content={
@@ -180,68 +188,90 @@ function Workbench({ session }: { session: SignedIn }) {
           title="设置"
           icon={<Settings size={18} />}
           onClick={() => {
-            setAccountOpen(false)
-            setSettings(true)
+            account.dismiss()
+            settings.show(true)
           }}
         />
-        <Button icon={<LogOut size={16} />} onClick={() => setConfirm(true)}>
+        <Button icon={<LogOut size={16} />} onClick={requestLogout}>
           退出登录
         </Button>
       </header>
-      <Library sessionId={session.sessionId} obscured={accountOpen || confirm || settings} />
-      {settings && (
+      <Library
+        sessionId={session.sessionId}
+        obscured={!!(account.value || confirming || settings.value)}
+      />
+      {settings.value && (
         <SettingsDialog
           account={session.account}
           sessionId={session.sessionId}
-          close={() => setSettings(false)}
+          visibility={settings.visibility}
+          close={() => settings.dismiss()}
         />
       )}
-      <Modal
-        open={confirm}
-        centered
-        title="退出 ViewPass？"
-        okText="退出登录"
-        cancelText="取消"
-        onOk={() => signOut(session.sessionId)}
-        onCancel={() => setConfirm(false)}
-      >
-        退出会清除本机登录凭据。项目和审查进度将保留在本机，重新登录同一账号即可继续。
-      </Modal>
     </main>
   )
 }
 
 function App() {
   const view = useSession((state) => state.view)
-  if (view.status === 'signed-in') return <Workbench key={view.sessionId} session={view} />
+  const logout = useDialog<string>()
+  const confirming = view.status === 'signed-in' && logout.value === view.sessionId
   return (
-    <main className="login">
-      <title>ViewPass · 登录</title>
-      <section className="authSide" aria-label="登录">
-        <Brand />
-        <div className="loginForm" aria-live="polite">
-          {(view.status === 'loading' ||
-            view.status === 'restoring' ||
-            view.status === 'signing-out') && (
-            <div role="status" className="checking">
-              <Spin />
-              {view.status === 'signing-out' ? '正在退出登录…' : '正在验证本机会话…'}
+    <>
+      {view.status === 'signed-in' ? (
+        <Workbench
+          key={view.sessionId}
+          session={view}
+          confirming={confirming}
+          requestLogout={() => logout.show(view.sessionId)}
+        />
+      ) : (
+        <main className="login">
+          <title>ViewPass · 登录</title>
+          <section className="authSide" aria-label="登录">
+            <Brand />
+            <div className="loginForm" aria-live="polite">
+              {(view.status === 'loading' ||
+                view.status === 'restoring' ||
+                view.status === 'signing-out') && (
+                <div role="status" className="checking">
+                  <Spin />
+                  {view.status === 'signing-out' ? '正在退出登录…' : '正在验证本机会话…'}
+                </div>
+              )}
+              {view.status === 'signed-out' && <SignIn {...view} />}
+              {view.status === 'pending' && <Waiting />}
+              {view.status === 'disconnected' && (
+                <>
+                  <h1>连接已中断</h1>
+                  <p className="lead">请重新载入 ViewPass 桌面应用。</p>
+                  <Button onClick={() => window.location.reload()}>重新载入</Button>
+                </>
+              )}
             </div>
-          )}
-          {view.status === 'signed-out' && <SignIn {...view} />}
-          {view.status === 'pending' && <Waiting />}
-          {view.status === 'disconnected' && (
-            <>
-              <h1>连接已中断</h1>
-              <p className="lead">请重新载入 ViewPass 桌面应用。</p>
-              <Button onClick={() => window.location.reload()}>重新载入</Button>
-            </>
-          )}
-        </div>
-        <p className="version">ViewPass {version} · 使用系统浏览器登录</p>
-      </section>
-      <Showcase />
-    </main>
+            <p className="version">ViewPass {version} · 使用系统浏览器登录</p>
+          </section>
+          <Showcase />
+        </main>
+      )}
+      {/* 退出立即锁定工作台，弹窗独立完成退场，不保留账号页面。 */}
+      <Modal
+        {...logout.visibility}
+        open={confirming && logout.visibility.open}
+        centered
+        title="退出 ViewPass？"
+        okText="退出登录"
+        cancelText="取消"
+        onOk={() => {
+          if (!confirming || logout.closing) return
+          logout.dismiss()
+          void signOut(view.sessionId)
+        }}
+        onCancel={() => logout.dismiss()}
+      >
+        退出会清除本机登录凭据。项目和审查进度将保留在本机，重新登录同一账号即可继续。
+      </Modal>
+    </>
   )
 }
 
@@ -252,7 +282,9 @@ createRoot(document.getElementById('root')!).render(
       locale={zhCN}
       theme={{ token: { colorPrimary: '#5649df', borderRadius: 8, fontFamily: 'inherit' } }}
     >
-      <App />
+      <PreviewLayerProvider>
+        <App />
+      </PreviewLayerProvider>
     </ConfigProvider>
   </StrictMode>,
 )

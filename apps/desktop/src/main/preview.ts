@@ -46,6 +46,7 @@ interface Run {
   site?: Site
   view?: WebContentsView
   bounds: Input<'frame'>['bounds']
+  preparingBackdrop?: boolean
   closeView?: () => void
 }
 
@@ -81,6 +82,60 @@ export class Preview {
     run.closeView?.()
   }
 
+  // 只取本次审查子视图的可见画面。切页、退出或视图失效时丢弃迟到的结果。
+  async backdrop({ runId }: Input<'backdrop'>) {
+    const run = this.run
+    const view = run?.view
+    if (!run || !view || run.state.runId !== runId) return null
+    const route = run.state.route
+    let active = true
+    const current = () =>
+      active &&
+      this.run === run &&
+      run.state.status === 'ready' &&
+      run.state.route === route &&
+      !view.webContents.isDestroyed() &&
+      !!run.bounds &&
+      (view.getVisible() || run.bounds.covered)
+    if (!current()) return null
+    // 若加载期间已打开浮层，隐藏的子视图还没有布局。只在可视区域外绘制首帧。
+    const offscreen = !view.getVisible()
+    const capture = async () => {
+      if (offscreen) {
+        run.preparingBackdrop = true
+        this.position(run)
+        await view.webContents.executeJavaScriptInIsolatedWorld(1001, [
+          {
+            code: 'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))',
+          },
+        ])
+        if (!current()) return null
+      }
+      const image = await view.webContents.capturePage()
+      if (!current() || image.isEmpty()) return null
+      this.guard()
+      return 'data:image/jpeg;base64,' + image.toJPEG(94).toString('base64')
+    }
+
+    // 页面无响应时也能打开设置、退出或处理受阻，超时只影响画面采集。
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      return await Promise.race([
+        capture(),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(resolve, 1200, null)
+        }),
+      ])
+    } finally {
+      active = false
+      clearTimeout(timer)
+      if (offscreen && run === this.run) {
+        run.preparingBackdrop = false
+        this.position(run)
+      }
+    }
+  }
+
   frame({ runId, bounds }: Input<'frame'>) {
     if (this.run?.state.runId === runId) {
       this.run.bounds = bounds
@@ -109,9 +164,11 @@ export class Preview {
       view.setVisible(false)
       return
     }
+    const show = run.state.status === 'ready' && (!bounds.covered || !!run.preparingBackdrop)
+    if (show && bounds.covered) rect.x = -width - 1
+    view.setVisible(show)
     view.setBounds(rect)
     view.webContents.setZoomFactor(scale)
-    view.setVisible(run.state.status === 'ready')
   }
 
   // 审查记录由主进程写入。界面只能引用当前画面，不能自行声明页面已通过核对。
@@ -134,6 +191,7 @@ export class Preview {
         !page.verified ||
         page.route !== item.route ||
         run.bounds?.device !== item.width ||
+        run.bounds.covered ||
         web.isDestroyed() ||
         web.isLoadingMainFrame() ||
         !view.getVisible()

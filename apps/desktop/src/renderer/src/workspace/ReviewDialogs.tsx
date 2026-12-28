@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { AutoComplete, Input, Modal, Segmented } from 'antd'
 import type { Entry, ReviewAction } from '@viewpass/projects/contracts'
+import type { Visibility } from './overlays'
 
 interface DialogProps {
+  visibility: Visibility
   error: React.ReactNode
   change: () => void
   busy: boolean
@@ -11,6 +13,7 @@ interface DialogProps {
 }
 
 export function EntryDialog({
+  visibility,
   groups,
   editing,
   change: clearError,
@@ -28,7 +31,7 @@ export function EntryDialog({
   const valid = form.name.trim() && form.group.trim() && /^\/(?!\/)/.test(form.route.trim())
   return (
     <Modal
-      open
+      {...visibility}
       centered
       title={editing ? '修正审查入口' : '添加审查入口'}
       okText={editing ? '保存并打开' : '添加并打开'}
@@ -108,6 +111,7 @@ export function EntryDialog({
 }
 
 export function BlockDialog({
+  visibility,
   name,
   change,
   initial,
@@ -119,7 +123,7 @@ export function BlockDialog({
   const [reason, update] = useState(initial)
   return (
     <Modal
-      open
+      {...visibility}
       centered
       title="标记为受阻"
       okText="保存并下一项"

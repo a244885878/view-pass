@@ -3,6 +3,7 @@ import { Alert, Button, Modal, Spin, Switch } from 'antd'
 import type { Input, Preferences } from '@viewpass/projects/contracts'
 import { version } from '../../../../package.json'
 import { client, failure } from './client'
+import type { Visibility } from './overlays'
 import './settings.css'
 
 type Field = Input<'setPreference'>['field']
@@ -21,10 +22,12 @@ const options: Record<Field, [string, string]> = {
 export function SettingsDialog({
   sessionId,
   account,
+  visibility,
   close,
 }: {
   sessionId: string
   account: number
+  visibility: Visibility
   close: () => void
 }) {
   const api = useMemo(() => client(sessionId), [sessionId])
@@ -45,7 +48,7 @@ export function SettingsDialog({
     void load()
   }, [load])
   async function change(field: Field, enabled: boolean) {
-    if (!prefs || lock.current) return
+    if (!visibility.open || !prefs || lock.current) return
     lock.current = true
     warn('')
     setSaving(field)
@@ -82,7 +85,7 @@ export function SettingsDialog({
   return (
     <Modal
       title="设置"
-      open
+      {...visibility}
       centered
       width={530}
       footer={null}

@@ -24,6 +24,7 @@ import { EditVersion, Sha, VersionDialog } from './VersionDialog'
 import { client, failure, formatDate, sourceLabel } from './client'
 import { BookOpen, Play } from 'lucide-react'
 import { Studio } from './Studio'
+import { useDialog } from './overlays'
 import './library.css'
 
 function Cover() {
@@ -60,7 +61,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
   const api = useMemo(() => client(sessionId), [sessionId])
   const [projects, setProjects] = useState<Project[]>()
   const [selected, select] = useState<string>()
-  const [dialog, setDialog] = useState<Dialog>()
+  const { value: dialog, show: setDialog, dismiss, visibility } = useDialog<Dialog>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
@@ -133,7 +134,6 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
     setProjects((list) => [project, ...(list ?? []).filter((p) => p.id !== project.id)])
     select(project.id)
     setQuery('')
-    setDialog(undefined)
   }
   async function openExample() {
     if (busy) return
@@ -150,11 +150,9 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
   }
   const common = {
     api,
-    saved,
-    close: () => {
-      setDialog(undefined)
-      load()
-    },
+    visibility,
+    saved: (project: Project) => dismiss(() => saved(project)),
+    close: () => dismiss(() => void load()),
   }
   const project = projects?.find((p) => p.id === selected) ?? projects?.[0]
   const filtered = projects?.filter((p) =>

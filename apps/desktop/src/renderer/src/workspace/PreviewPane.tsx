@@ -1,8 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Input, Modal, Spin } from 'antd'
 import { CircleAlert, Monitor } from 'lucide-react'
-import type { PreviewState, Project, Version } from '@viewpass/projects/contracts'
+import type {
+  Input as WorkspaceInput,
+  PreviewState,
+  Project,
+  Version,
+} from '@viewpass/projects/contracts'
 import { failure, type Client } from './client'
+import { usePreviewLayer, type Visibility } from './overlays'
 
 export interface Props {
   api: Client
@@ -48,6 +54,16 @@ export function usePreview({ api, sessionId, project, version }: Props, target: 
   return { page, error: error || (page?.status === 'error' ? page.message : '') }
 }
 
+async function loadBackdrop(api: Client, runId: string) {
+  const src = await api('backdrop', { runId })
+  if (src) {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+  }
+  return src
+}
+
 export function Canvas({
   api,
   page,
@@ -68,20 +84,38 @@ export function Canvas({
   const element = useRef<HTMLDivElement>(null)
   const [dimensions, measure] = useState('')
   const runId = page?.runId
+  const ready = page?.status === 'ready' && !error
+  const { live, setLive } = usePreviewLayer()
+  const [still, setStill] = useState<{ runId: string; src: string | null }>()
+  const backdrop = still?.runId === runId ? still : undefined
+  const covered = hidden && (!live || !!backdrop || !ready)
+
+  // 在原生视图仍可见时准备好背景，避免先露出空白的 viewport。
+  useLayoutEffect(() => {
+    if (!hidden || !ready || backdrop || !runId) return
+    let active = true
+    void loadBackdrop(api, runId)
+      .catch(() => null)
+      .then((src) => {
+        if (active) setStill({ runId, src })
+      })
+    return () => {
+      active = false
+    }
+  }, [api, hidden, ready, backdrop, runId])
+
+  useLayoutEffect(() => () => setLive(false), [setLive, runId])
   useLayoutEffect(() => {
     const frame = element.current
     if (!runId || !frame) return
-    const send = (
-      bounds: {
-        x: number
-        y: number
-        width: number
-        height: number
-        scale: number
-        device: 0 | 390 | 768
-      } | null,
-    ) => {
-      void api('frame', { runId, bounds }).catch(() => {})
+    let active = true
+    const send = (bounds: WorkspaceInput<'frame'>['bounds']) => {
+      setLive(!!bounds && ready && !covered)
+      void api('frame', { runId, bounds })
+        .catch(() => {})
+        .then(() => {
+          if (active && !covered) setStill(undefined)
+        })
     }
     function update() {
       const rect = frame!.getBoundingClientRect()
@@ -97,9 +131,9 @@ export function Canvas({
           '%',
       )
       send(
-        hidden || error || !width
+        error || !width || !height
           ? null
-          : { x: Math.round(rect.x), y: Math.round(rect.y), width, height, scale, device },
+          : { x: Math.round(rect.x), y: Math.round(rect.y), width, height, scale, device, covered },
       )
     }
     const observer = new ResizeObserver(update)
@@ -109,9 +143,9 @@ export function Canvas({
     return () => {
       window.removeEventListener('resize', update)
       observer.disconnect()
-      send(null)
+      active = false
     }
-  }, [api, device, runId, hidden, error])
+  }, [api, device, runId, covered, ready, error, setLive])
   return (
     <div className="reviewCanvas">
       <div ref={element} className="viewport" style={{ maxWidth: device || undefined }}>
@@ -122,8 +156,12 @@ export function Canvas({
             <p>{error}</p>
             <Button onClick={retry}>重新加载</Button>
           </div>
-        ) : page?.status !== 'ready' ? (
+        ) : !ready || (covered && !backdrop) ? (
           <Spin aria-label="正在打开预览" />
+        ) : backdrop?.src ? (
+          <img className="previewBackdrop" src={backdrop.src} alt="" draggable={false} />
+        ) : covered ? (
+          <span className="previewPaused">预览已暂停，关闭浮层后继续</span>
         ) : null}
       </div>
       <div className="viewportInfo">
@@ -136,11 +174,13 @@ export function Canvas({
 }
 
 export function ServiceDialog({
+  visibility,
   confirm,
   cancel,
   initial,
   version,
 }: {
+  visibility: Visibility
   confirm: (address: string) => void
   cancel: () => void
   initial?: string
@@ -150,7 +190,7 @@ export function ServiceDialog({
   const [checked, approve] = useState(false)
   return (
     <Modal
-      open
+      {...visibility}
       centered
       title="连接本机开发服务"
       okText="核对并连接"

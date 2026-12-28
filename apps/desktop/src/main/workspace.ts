@@ -62,6 +62,7 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
       review: (input) => reviews.apply(input),
       example: () => projects.example(example().digest),
       preview: (input) => preview.start(input),
+      backdrop: (input) => preview.backdrop(input),
       frame: (input) => preview.frame(input),
       stop: (input) => preview.stop(input.runId),
       choose: (input) => projects.choose(input, select),

@@ -3,8 +3,10 @@ import { Alert, AutoComplete, Button, Input, Modal, Segmented, Select, Spin } fr
 import { Check, Copy, Folder, GitBranch, GitCommitHorizontal, Tag } from 'lucide-react'
 import type { Project, Repository, Snapshot, Source, Version } from '@viewpass/projects/contracts'
 import { failure, formatDate, sourceLabel, type Client } from './client'
+import type { Visibility } from './overlays'
 
 interface Common {
+  visibility: Visibility
   api: Client
   close: () => void
   saved: (project: Project) => void
@@ -83,11 +85,11 @@ function VersionFields({
   )
 }
 
-function useSave({ saved }: Common) {
+function useSave({ saved, visibility }: Common) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   function save(run: () => Promise<Project>) {
-    if (saving) return
+    if (saving || !visibility.open) return
     setSaving(true)
     setError('')
     run()
@@ -108,7 +110,7 @@ export function EditVersion(props: Common & { project: Project; version: Version
   return (
     <Modal
       centered
-      open
+      {...props.visibility}
       title="编辑版本信息"
       okText="保存"
       cancelText="取消"
@@ -168,7 +170,7 @@ export function VersionDialog(
   const { save, saving, error, reset } = useSave(props)
 
   useEffect(() => {
-    if (!value || invalid) return
+    if (!props.visibility.open || !value || invalid) return
     let active = true
     const timer = setTimeout(
       () => {
@@ -186,7 +188,7 @@ export function VersionDialog(
       clearTimeout(timer)
       active = false
     }
-  }, [api, repo.ticket, kind, value, lookup, invalid])
+  }, [api, repo.ticket, kind, value, lookup, invalid, props.visibility.open])
 
   const current = result?.key === lookup ? result : undefined
   const snapshot = current?.snapshot
@@ -226,7 +228,7 @@ export function VersionDialog(
     <Modal
       title={project ? '新建版本' : '添加本地项目'}
       centered
-      open
+      {...props.visibility}
       width={648}
       okText="创建版本"
       cancelText="取消"
@@ -275,7 +277,6 @@ export function VersionDialog(
             />
           ) : (
             <Select
-              key={kind}
               showSearch={{ optionFilterProp: 'label' }}
               aria-label={kind === 'branch' ? '选择分支' : '选择标签'}
               value={value || undefined}
