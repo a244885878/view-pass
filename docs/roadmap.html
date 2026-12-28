@@ -46,14 +46,15 @@ footer{margin:45px 0 70px;border-top:1px solid var(--line)}#empty{text-align:cen
 <a href="roadmap.md">Markdown</a><a href="前端审查工具-产品与技术设计-v0.4.html">设计文档</a><a href="prototype/index.html">登录原型 ↗</a></nav></header>
 <main><h1>1.0 功能排期</h1><article><p><strong>先在第 5 周交付能审两个真实页面的内测版。</strong> 第 11 周验证能否省掉重复点击，第 17 周让设计师直接标注和求助 ChatGPT。先看人工走查是否提效，再开放更高风险的源码试改。每个版本有独立验收结果，前一版有阻断问题就先修复。</p>
 </article>
-<details><summary>估算依据 · 1 名全职开发 · 29 个版本 + 5 个修复周 · 尚未开工</summary><ul>
-<li><strong>状态</strong>　排期草案。原型可演示，以下 29 个软件版本均未开工。设计稿 v0.4 与软件版本号分别维护。</li>
+<details><summary>估算依据 · 1 名全职开发 · 29 个版本 + 5 个修复周 · 开发中</summary><ul>
+<li><strong>状态</strong>　已进入开发，当前版本见仓库 README。设计稿 v0.4 与软件版本号分别维护。</li>
 <li><strong>团队假设</strong>　1 名全职桌面 / TypeScript 开发负责实现与自测，每周 5 个工作日。产品、设计和测试按需参与，每周至少一次集中验收。表中的角色负责试用和反馈，不代表已有排班。</li>
 <li><strong>时间假设</strong>　W01 从实际开工周算起，按每个版本 1 周安排，建议 3 天实现、1 天联调、1 天验收。每 5 个功能版留 1 周集中修复，最后用 4 周完成试用与发布。共 25 个功能版 + 5 个修复周 + 4 个试用及发布版，建议预留 34 个工作周。节假日、账号开放等待、分发签名等待另计。尚无历史速度，W06 根据实际耗时重新估算。</li>
 <li><strong>试点边界</strong>　先在 macOS 上用 React + Vite 的课程预约网页打通 2 页、2 弹窗、2 抽屉和 12 个必查项。Next.js、静态页面和第二套真实项目分批验收。只交付 Web 审查能力。登录和 AI 只接 ChatGPT。</li>
 <li><strong>依赖</strong>　每版沿用上个可用构建。表中另列关键前置周。T 编号对应设计稿第 14 节，跨版用例在早期只验当周部分，完整链路在 RC 重跑。排期中的试改只在工具管理的副本进行，应用到编辑目录需另行确认。</li>
 </ul>
 </details>
+<details><summary>后续 AI 协作与对话记录</summary><p>导入项目后先在本机识别页面，用户可再请求 ChatGPT 建议模块划分并选择采纳。选定页面后，可按问题请求分析、修复或改动，先在隔离副本预览差异，应用到原目录需另行确认。</p><p>默认只在 ViewPass 中组织任务，不创建或续写用户的 ChatGPT 对话或 Codex 持久线程。设置中按账号独立控制两种去向，初始均关闭，切换账号不可继承。打开后仍须逐次核对项目、页面、材料和发送范围。关闭后不补发旧任务。</p><p>开启 ChatGPT 后目标为普通对话，开启 Codex 后按项目名称和路径归组并新建线程。能力边界和验收见<a href="roadmap.md">排期说明</a>。</p></details>
 <div class="timeline"><button type="button" data-i="1" aria-pressed="false"><span>W01 – W06</span>登录与首审</button><button type="button" data-i="2" aria-pressed="false"><span>W07 – W12</span>场景覆盖</button><button type="button" data-i="3" aria-pressed="false"><span>W13 – W18</span>标注与复看</button><button type="button" data-i="4" aria-pressed="false"><span>W19 – W24</span>增量审查</button><button type="button" data-i="5" aria-pressed="false"><span>W25 – W30</span>协助修复</button><button type="button" data-i="6" aria-pressed="false"><span>W31 – W34</span>试用与发布</button></div>
 <form><select aria-label="阶段" id="phase"><option value="">全部阶段</option><option value="1">登录与首审</option><option value="2">场景覆盖</option><option value="3">标注与复看</option><option value="4">增量审查</option><option value="5">协助修复</option><option value="6">试用与发布</option></select>
 <select id="role" aria-label="试用角色"><option value="">全部角色</option><option>开发</option><option>产品</option><option>设计</option><option>测试</option></select>

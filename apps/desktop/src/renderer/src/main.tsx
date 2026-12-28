@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   ChevronDown,
   CircleAlert,
-  FolderOpen,
   Info,
   LoaderCircle,
   LogOut,
@@ -14,6 +13,8 @@ import {
 import type { AuthState, SignInIssue, SignedIn } from '@viewpass/shared'
 import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
+import { Library } from './workspace/Library'
+import { version } from '../../../package.json'
 import logo from '../../../resources/viewpass.svg'
 import './style.css'
 
@@ -167,13 +168,7 @@ function Workbench({ session }: { session: SignedIn }) {
           退出登录
         </Button>
       </header>
-      <div className="empty">
-        <div className="folder">
-          <FolderOpen size={42} strokeWidth={1.5} />
-        </div>
-        <h1>还没有本地项目</h1>
-        <p>已通过 ChatGPT 身份验证。添加项目功能将在后续版本开放。</p>
-      </div>
+      <Library sessionId={session.sessionId} />
       <Modal
         open={confirm}
         centered
@@ -216,7 +211,7 @@ function App() {
             </>
           )}
         </div>
-        <p className="version">ViewPass 0.1.1 · 使用系统浏览器登录</p>
+        <p className="version">ViewPass {version} · 使用系统浏览器登录</p>
       </section>
       <Showcase />
     </main>

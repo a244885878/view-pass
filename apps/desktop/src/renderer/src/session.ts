@@ -1,9 +1,10 @@
 import { create } from 'zustand'
 import type { AuthBridge, AuthState } from '@viewpass/shared'
+import type { ProjectBridge } from '@viewpass/projects/contracts'
 
 declare global {
   interface Window {
-    viewPass: AuthBridge
+    viewPass: AuthBridge & { workspace: ProjectBridge }
   }
 }
 

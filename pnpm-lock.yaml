@@ -44,6 +44,9 @@ importers:
       '@viewpass/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@viewpass/projects':
+        specifier: workspace:*
+        version: link:../../packages/projects
       '@viewpass/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -90,6 +93,12 @@ importers:
       jose:
         specifier: 6.3.1
         version: 6.3.1
+
+  packages/projects:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/shared: {}
 

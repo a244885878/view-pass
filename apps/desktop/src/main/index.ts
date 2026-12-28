@@ -13,6 +13,7 @@ import {
 import { AuthSession, chatGPTProvider } from '@viewpass/auth'
 import { channels } from '@viewpass/shared'
 import { registrationStore } from './registration'
+import { workspace } from './workspace'
 
 // 自动化测试保留真实渲染和 IPC，全程不展示原生窗口或切换前台应用。
 const backgroundTest = !app.isPackaged && process.env.VIEWPASS_TEST_BACKGROUND === '1'
@@ -91,6 +92,11 @@ function launch() {
       throw new Error('未知的请求来源')
     }
   }
+  const command = workspace(win, auth)
+  ipcMain.handle(channels.workspace, (event, id: unknown, action: unknown, args: unknown) => {
+    trusted(event)
+    return command(id, action, args)
+  })
   ipcMain.handle(channels.state, (event) => {
     trusted(event)
     return auth.getState()

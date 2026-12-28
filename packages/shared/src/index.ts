@@ -44,4 +44,5 @@ export const channels = {
   cancel: 'auth:cancel',
   signOut: 'auth:sign-out',
   change: 'auth:change',
+  workspace: 'workspace:command',
 } as const

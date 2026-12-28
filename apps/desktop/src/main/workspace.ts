@@ -1,0 +1,75 @@
+import { join } from 'node:path'
+import { app, dialog, type BrowserWindow } from 'electron'
+import type { AuthSession } from '@viewpass/auth'
+import { ProjectError, Projects } from '@viewpass/projects'
+import {
+  commands,
+  type Reply,
+  type Command,
+  type Input,
+  type Output,
+} from '@viewpass/projects/contracts'
+
+type Handlers = { [K in Command]: (input: Input<K>) => Output[K] | Promise<Output[K]> }
+
+function invoke<K extends Command>(handlers: Handlers, key: K, args: unknown) {
+  const parsed = commands[key].safeParse(args)
+  if (!parsed.success) throw new ProjectError('请检查提交 ID、应用目录和名称。')
+  return handlers[key](parsed.data as Input<K>)
+}
+
+export function workspace(win: BrowserWindow, auth: AuthSession) {
+  let current: { id: string; handlers: Handlers } | undefined
+  function open(id: string) {
+    const guard = () => auth.requireAccount(id)
+    const { partition, signal } = guard()
+    if (current?.id === id) return current.handlers
+    const root = join(app.getPath('userData'), 'accounts', partition)
+    const projects = new Projects(root, signal, guard)
+    async function select() {
+      const result = await dialog.showOpenDialog(win, {
+        title: '选择本机 Git 项目',
+        buttonLabel: '选择项目',
+        properties: ['openDirectory'],
+      })
+      return result.canceled ? undefined : result.filePaths[0]
+    }
+    const handlers: Handlers = {
+      list: () => projects.list(),
+      choose: (input) => projects.choose(input, select),
+      inspect: (input) => projects.inspect(input),
+      create: (input) => projects.create(input),
+      rename: (input) => projects.rename(input),
+    }
+    current = { id, handlers }
+    signal.addEventListener(
+      'abort',
+      () => {
+        if (current?.id === id) current = undefined
+      },
+      { once: true },
+    )
+    return handlers
+  }
+
+  return async (sessionId: unknown, action: unknown, args: unknown): Promise<Reply<unknown>> => {
+    try {
+      if (
+        typeof sessionId !== 'string' ||
+        typeof action !== 'string' ||
+        !Object.hasOwn(commands, action)
+      )
+        throw new ProjectError('此操作不可用。')
+      const handlers = open(sessionId)
+      const value = await invoke(handlers, action as Command, args)
+      auth.requireAccount(sessionId)
+      return { ok: true, value }
+    } catch (error) {
+      return {
+        ok: false,
+        message:
+          error instanceof ProjectError ? error.message : '当前操作未完成，请刷新工作台后重试。',
+      }
+    }
+  }
+}

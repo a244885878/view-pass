@@ -1,7 +1,7 @@
 {
   "name": "@viewpass/desktop",
   "productName": "ViewPass",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@viewpass/auth": "workspace:*",
+    "@viewpass/projects": "workspace:*",
     "@viewpass/shared": "workspace:*",
     "antd": "6.7.5",
     "lucide-react": "1.96.0",

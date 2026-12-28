@@ -167,8 +167,7 @@ details p {
   background: #fff1eb;
   color: #aa412c;
 }
-.pendingIcon,
-.folder {
+.pendingIcon {
   display: grid;
   place-items: center;
   background: var(--faint);
@@ -190,12 +189,12 @@ details p {
 .workbench {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
 }
-.workbench header {
+.workbench > header {
   display: flex;
   align-items: center;
-  padding: 16px 28px;
+  padding: 12px 22px;
   gap: 18px;
   border-bottom: 1px solid var(--line);
 }
@@ -204,26 +203,6 @@ details p {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.empty {
-  text-align: center;
-  margin: auto;
-  padding: 24px;
-}
-.folder {
-  margin: 0 auto 24px;
-  width: 84px;
-  height: 84px;
-  border-radius: 24px;
-}
-.empty h1 {
-  font-size: 24px;
-  letter-spacing: -0.03em;
-}
-.empty p {
-  color: var(--quiet);
-  margin-top: 10px;
-  line-height: 1.8;
 }
 @media (max-width: 880px) {
   .login {
@@ -319,7 +298,7 @@ button.account:hover {
   padding-top: 6px;
 }
 @media (max-width: 670px) {
-  .workbench header {
+  .workbench > header {
     gap: 6px;
     padding-inline: 15px;
   }

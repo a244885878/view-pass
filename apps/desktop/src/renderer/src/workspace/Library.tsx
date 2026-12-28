@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Alert, Button, Input, Spin } from 'antd'
+import {
+  Check,
+  ChevronRight,
+  Folder,
+  FolderGit2,
+  GitBranch,
+  GitCommitHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Tag,
+} from 'lucide-react'
+import type { Project, Repository, Version } from '@viewpass/projects/contracts'
+import { art } from '../illustrations'
+import { EditVersion, Sha, VersionDialog } from './VersionDialog'
+import { client, failure, formatDate, sourceLabel } from './client'
+import './library.css'
+
+function Cover() {
+  return (
+    <div className="cover" aria-hidden="true">
+      <div className="coverPage">
+        <span>
+          <i />
+          <i />
+          <i />
+        </span>
+        <img alt="" src={art[0]} />
+        <div>
+          {art.slice(1, 4).map((src) => (
+            <img key={src} alt="" src={src} />
+          ))}
+        </div>
+      </div>
+      <span className="coverBranch">
+        <GitBranch size={17} />
+        main
+      </span>
+      <span className="coverCheck">
+        <Check size={19} strokeWidth={2.6} />
+      </span>
+    </div>
+  )
+}
+
+type Dialog = { repo: Repository; project?: Project } | { project: Project; version: Version }
+export function Library({ sessionId }: { sessionId: string }) {
+  const api = useMemo(() => client(sessionId), [sessionId])
+  const [projects, setProjects] = useState<Project[]>()
+  const [selected, select] = useState<string>()
+  const [dialog, setDialog] = useState<Dialog>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const load = useCallback(() => {
+    setError('')
+    void api('list', {})
+      .then(setProjects)
+      .catch((e) => setError(failure(e)))
+  }, [api])
+  useEffect(load, [load])
+  async function choose(project?: Project) {
+    if (busy || dialog) return
+    setBusy(true)
+    setError('')
+    try {
+      const repo = await api('choose', { projectId: project?.id })
+      if (repo) setDialog({ repo, project })
+    } catch (e) {
+      setError(failure(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const saved = (project: Project) => {
+    setProjects((list) => [project, ...(list ?? []).filter((p) => p.id !== project.id)])
+    select(project.id)
+    setQuery('')
+    setDialog(undefined)
+  }
+  const common = {
+    api,
+    saved,
+    close: () => {
+      setDialog(undefined)
+      load()
+    },
+  }
+  const project = projects?.find((p) => p.id === selected) ?? projects?.[0]
+  const filtered = projects?.filter((p) =>
+    (p.name + '\n' + p.root + '\n' + p.directory)
+      .toLowerCase()
+      .includes(query.toLowerCase().trim()),
+  )
+  return (
+    <section className="library" aria-label="项目工作台">
+      {error && (
+        <Alert
+          className="libraryError"
+          showIcon
+          type="error"
+          title={error}
+          action={
+            <Button onClick={load} size="small">
+              刷新列表
+            </Button>
+          }
+        />
+      )}
+      {!projects ? (
+        !error && <Spin className="pendingLibrary" />
+      ) : !project ? (
+        <div className="welcome">
+          <Cover />
+          <h1>还没有本地项目</h1>
+          <p>选择本机 Git 仓库，固定一个提交，开始第一轮审查。</p>
+          <div className="welcomeActions">
+            <Button
+              type="primary"
+              size="large"
+              icon={<Plus size={18} />}
+              loading={busy}
+              onClick={() => choose()}
+            >
+              添加本地项目
+            </Button>
+          </div>
+          <p className="privacyHint">项目保存在本机，不会上传代码或修改原仓库。</p>
+        </div>
+      ) : (
+        <div className="libraryBody">
+          <nav className="projectNav" aria-label="本地项目">
+            <div className="navHeading">
+              <h2>本地项目</h2>
+              <Button
+                type="text"
+                aria-label="添加本地项目"
+                title="添加本地项目"
+                icon={<Plus size={18} />}
+                onClick={() => choose()}
+                disabled={busy}
+              />
+            </div>
+            <Input
+              prefix={<Search size={15} />}
+              aria-label="搜索项目"
+              value={query}
+              allowClear
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索名称或目录"
+            />
+            <div className="projectList">
+              {filtered?.map((p) => (
+                <button
+                  key={p.id}
+                  className="projectItem"
+                  aria-current={p === project}
+                  title={p.root}
+                  onClick={() => select(p.id)}
+                >
+                  <Folder size={17} />
+                  <span>{p.name}</span>
+                  <ChevronRight size={15} />
+                </button>
+              ))}
+              {filtered?.length === 0 && <p>没有匹配的项目</p>}
+            </div>
+          </nav>
+          <div className="projectView" key={project.id}>
+            <div className="projectTitle">
+              <div>
+                <h1>{project.name}</h1>
+                <p>
+                  <FolderGit2 size={15} />
+                  <span dir="rtl" title={project.root}>
+                    <bdi dir="ltr">
+                      {project.root}
+                      {project.directory === '.' ? '' : '/' + project.directory}
+                    </bdi>
+                  </span>
+                </p>
+              </div>
+              <Button
+                type="primary"
+                icon={<Plus size={16} />}
+                loading={busy}
+                onClick={() => choose(project)}
+              >
+                新建版本
+              </Button>
+            </div>
+            <div className="versionHeading">
+              <h2>
+                审查版本 <span>{project.versions.length}</span>
+              </h2>
+              <span>每个版本固定到创建时的提交</span>
+            </div>
+            <ol className="versionList">
+              {project.versions.map((v) => {
+                const Icon =
+                  v.source.kind === 'commit'
+                    ? GitCommitHorizontal
+                    : v.source.kind === 'tag'
+                      ? Tag
+                      : GitBranch
+                return (
+                  <li key={v.id} className="versionItem">
+                    <div className="versionSummary">
+                      <div className="versionName">
+                        <h3>{v.name}</h3>
+                        <Button
+                          type="text"
+                          size="small"
+                          aria-label={'编辑版本 ' + v.name}
+                          icon={<Pencil size={14} />}
+                          onClick={() => setDialog({ project, version: v })}
+                        />
+                      </div>
+                      <div className="provenance">
+                        <span title={v.source.value}>
+                          <Icon size={14} />
+                          {sourceLabel(v.source)}
+                        </span>
+                        <Sha sha={v.sha} />
+                        <span>{v.app.framework}</span>
+                      </div>
+                      <p>{v.subject || '无提交说明'}</p>
+                      {v.note && <p className="versionNote">{v.note}</p>}
+                    </div>
+                    <div className="versionInfo">
+                      <time dateTime={new Date(v.createdAt).toISOString()}>
+                        创建于 {formatDate(v.createdAt)}
+                      </time>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
+        </div>
+      )}
+      {dialog &&
+        ('repo' in dialog ? (
+          <VersionDialog {...common} {...dialog} projects={projects ?? []} />
+        ) : (
+          <EditVersion {...common} {...dialog} />
+        ))}
+    </section>
+  )
+}
