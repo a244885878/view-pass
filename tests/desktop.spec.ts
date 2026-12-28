@@ -26,7 +26,16 @@ test('登录窗口隔离、功能预览、取消重试和拒绝授权', async ()
       })),
     ).toEqual({
       node: false,
-      bridge: ['cancel', 'getState', 'onChange', 'onPreview', 'signIn', 'signOut', 'workspace'],
+      bridge: [
+        'cancel',
+        'getState',
+        'onChange',
+        'onMenu',
+        'onPreview',
+        'signIn',
+        'signOut',
+        'workspace',
+      ],
     })
     await win.evaluate(() => document.fonts.ready)
     await win.getByText('登录会消耗 ChatGPT 额度吗？').click()
@@ -187,6 +196,92 @@ test('T37、T49–51 升级、真实加密、跨进程恢复、退出和同名�
     win = await app.firstWindow()
     await expect(win.getByRole('button', { name: '使用 ChatGPT 登录' })).toBeVisible()
     await expect(win.getByText('合成账号A')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('原生菜单仅保留中文常用操作，设置和刷新随工作台状态启用', async () => {
+  const app = await launchBackground(test.info().outputPath('menu'))
+  try {
+    const win = await app.firstWindow()
+    await expect(win.getByRole('button', { name: '使用 ChatGPT 登录' })).toBeVisible()
+    const items = () =>
+      app.evaluate(({ Menu }) => {
+        const menu = Menu.getApplicationMenu()!
+        return {
+          settings: menu.getMenuItemById('settings')?.enabled,
+          refresh: menu.getMenuItemById('refreshPreview')?.enabled,
+        }
+      })
+    const invoke = (action: string) =>
+      app.evaluate(({ Menu, BrowserWindow }, id) => {
+        const item = Menu.getApplicationMenu()!.getMenuItemById(id)!
+        if (!item.enabled) throw Error('菜单尚未启用')
+        item.click(undefined, BrowserWindow.getAllWindows()[0], undefined)
+      }, action)
+    const native = await app.evaluate(({ app, Menu }) => {
+      const menu = Menu.getApplicationMenu()!
+      return {
+        name: app.name,
+        titles: menu.items.map((item) => item.label),
+        labels: menu.items.flatMap((item) =>
+          item.submenu!.items.map((sub) => sub.label).filter(Boolean),
+        ),
+        keys: [
+          menu.getMenuItemById('settings')?.accelerator,
+          menu.getMenuItemById('refreshPreview')?.accelerator,
+        ],
+      }
+    })
+    expect(native.name).toBe('ViewPass')
+    expect(native.titles).toEqual(['ViewPass', '编辑', '显示', '窗口'])
+    expect(native.labels).toEqual(
+      expect.arrayContaining([
+        '关于 ViewPass',
+        '设置…',
+        '退出 ViewPass',
+        '复制',
+        '粘贴',
+        '刷新预览',
+        '切换全屏',
+        '最小化',
+        '关闭窗口',
+      ]),
+    )
+    expect(native.labels.every((label) => /[\u4e00-\u9fff]/.test(label))).toBe(true)
+    expect(native.keys).toEqual(['CmdOrCtrl+,', 'CmdOrCtrl+R'])
+    expect(await items()).toEqual({ settings: false, refresh: false })
+    await authorize(app, win, 'Menu', false, false)
+    await expect.poll(items).toEqual({ settings: true, refresh: false })
+    await win.getByRole('button', { name: '体验示例项目' }).click()
+    await expect.poll(items).toEqual({ settings: true, refresh: true })
+    await invoke('settings')
+    await expect(win.getByRole('dialog')).toBeVisible()
+    await expect.poll(items).toEqual({ settings: false, refresh: false })
+    await expect(win.locator('.viewport img')).toBeVisible()
+    await win.keyboard.press('Escape')
+    await expect.poll(items).toEqual({ settings: true, refresh: true })
+    const previewId = () =>
+      app.evaluate(
+        ({ webContents }) =>
+          webContents.getAllWebContents().find((web) => web.getURL().startsWith('viewpass-site:'))
+            ?.id,
+      )
+    const before = await previewId()
+    await win.evaluate(() => Reflect.set(window, 'menuTest', '工作台未重载'))
+    await invoke('refreshPreview')
+    await expect
+      .poll(async () => {
+        const next = await previewId()
+        return !!next && next !== before
+      })
+      .toBe(true)
+    await expect(win.getByRole('button', { name: '通过并下一项' })).toBeEnabled()
+    expect(await win.evaluate(() => Reflect.get(window, 'menuTest'))).toBe('工作台未重载')
+    await logout(win)
+    await expect.poll(items).toEqual({ settings: false, refresh: false })
+    await expectBackground(app)
   } finally {
     await app.close()
   }

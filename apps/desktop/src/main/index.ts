@@ -16,6 +16,7 @@ import { channels } from '@viewpass/shared'
 import { registrationStore } from './registration'
 import { workspace } from './workspace'
 import { scheme } from './preview'
+import { installMenu } from './menu'
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -42,7 +43,8 @@ function rendererURL() {
 
 function launch() {
   const entry = rendererURL()
-  const icon = nativeImage.createFromPath(join(app.getAppPath(), 'resources/viewpass.png'))
+  const iconPath = join(app.getAppPath(), 'resources/viewpass.png')
+  const icon = nativeImage.createFromPath(iconPath)
   if (!backgroundTest && !icon.isEmpty()) app.dock?.setIcon(icon)
   const win = new BrowserWindow({
     title: 'ViewPass',
@@ -101,6 +103,11 @@ function launch() {
       throw new Error('未知的请求来源')
     }
   }
+  const enableMenu = installMenu(win, iconPath)
+  ipcMain.on(channels.menuEnabled, (event, action: unknown, enabled: unknown) => {
+    trusted(event)
+    enableMenu(action, enabled)
+  })
   const command = workspace(win, auth)
   ipcMain.handle(channels.workspace, (event, id: unknown, action: unknown, args: unknown) => {
     trusted(event)

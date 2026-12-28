@@ -1,16 +1,16 @@
 import type { ElectronApplication, Page } from '@playwright/test'
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
-import { createRequire } from 'node:module'
+import { desktopExecutable } from '../apps/desktop/runtime'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect } from '@playwright/test'
 
 const desktop = resolve('apps/desktop')
-const executablePath: string = createRequire(join(desktop, 'package.json'))('electron')
+const executablePath = desktopExecutable()
 
 export function launchBackground(profile: string) {
   return electron.launch({
     executablePath,
-    args: [desktop, '--user-data-dir=' + profile],
+    args: [desktop, '--user-data-dir=' + profile, '--start-hidden'],
     env: { ...process.env, VIEWPASS_TEST_BACKGROUND: '1' },
   })
 }

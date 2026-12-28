@@ -1,13 +1,14 @@
 import { create } from 'zustand'
-import type { AuthBridge, AuthState } from '@viewpass/shared'
+import type { AuthBridge, AuthState, MenuBridge } from '@viewpass/shared'
 import type { ProjectBridge, PreviewListener } from '@viewpass/projects/contracts'
 
 declare global {
   interface Window {
-    viewPass: AuthBridge & {
-      workspace: ProjectBridge
-      onPreview: (listener: PreviewListener) => () => void
-    }
+    viewPass: AuthBridge &
+      MenuBridge & {
+        workspace: ProjectBridge
+        onPreview: (listener: PreviewListener) => () => void
+      }
   }
 }
 

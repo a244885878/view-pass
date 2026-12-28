@@ -1,11 +1,23 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { channels, type AuthBridge, type AuthState } from '@viewpass/shared'
+import { channels, type AuthBridge, type AuthState, type MenuBridge } from '@viewpass/shared'
 import type { ProjectBridge, PreviewListener } from '@viewpass/projects/contracts'
 
-const auth: AuthBridge & {
-  workspace: ProjectBridge
-  onPreview: (listener: PreviewListener) => () => void
-} = {
+const auth: AuthBridge &
+  MenuBridge & {
+    workspace: ProjectBridge
+    onPreview: (listener: PreviewListener) => () => void
+  } = {
+  onMenu(action, listener) {
+    const handle = (_event: IpcRendererEvent, id: unknown) => {
+      if (id === action) listener()
+    }
+    ipcRenderer.on(channels.menuAction, handle)
+    ipcRenderer.send(channels.menuEnabled, action, true)
+    return () => {
+      ipcRenderer.removeListener(channels.menuAction, handle)
+      ipcRenderer.send(channels.menuEnabled, action, false)
+    }
+  },
   onPreview: (listener) => {
     const handle = (_event: IpcRendererEvent, ...args: Parameters<PreviewListener>) =>
       listener(...args)

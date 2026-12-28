@@ -17,7 +17,7 @@ import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
 import { SettingsDialog } from './workspace/SettingsDialog'
 import { Library } from './workspace/Library'
-import { PreviewLayerProvider, useDialog } from './workspace/overlays'
+import { PreviewLayerProvider, useDialog, useMenuAction } from './workspace/overlays'
 import { version } from '../../../package.json'
 import logo from '../../../resources/viewpass.svg'
 import './style.css'
@@ -144,6 +144,11 @@ function Workbench({
 }) {
   const settings = useDialog<true>()
   const account = useDialog<true>()
+  function openSettings() {
+    account.dismiss()
+    settings.show(true)
+  }
+  useMenuAction('settings', openSettings)
   return (
     <main className="workbench">
       <title>ViewPass · 工作台</title>
@@ -187,10 +192,7 @@ function Workbench({
           aria-label="设置"
           title="设置"
           icon={<Settings size={18} />}
-          onClick={() => {
-            account.dismiss()
-            settings.show(true)
-          }}
+          onClick={openSettings}
         />
         <Button icon={<LogOut size={16} />} onClick={requestLogout}>
           退出登录

@@ -6,10 +6,10 @@
   "type": "module",
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "pnpm build:example && electron-vite dev",
+    "dev": "pnpm build:example && node runtime.ts dev",
     "build:example": "vite build example --outDir ../out/example --emptyOutDir",
     "build": "electron-vite build && pnpm build:example",
-    "start": "electron ."
+    "start": "node runtime.ts start"
   },
   "dependencies": {
     "@viewpass/auth": "workspace:*",

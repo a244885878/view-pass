@@ -26,7 +26,7 @@ import { failure, sourceLabel } from './client'
 import { Canvas, ServiceDialog, usePreview, type Props, type Target } from './PreviewPane'
 import { BlockDialog, EntryDialog } from './ReviewDialogs'
 import { Directory, Inspector, groupItems } from './ReviewPanels'
-import { useDialog } from './overlays'
+import { useDialog, useMenuAction } from './overlays'
 import './studio.css'
 
 type Dialog = 'add' | 'correct' | 'block' | 'service' | 'directory' | 'inspector'
@@ -80,6 +80,11 @@ export function Studio(props: Props & { initial: Review }) {
     !dialog &&
     !uncertain &&
     !busy
+  const refresh = () => visit(route)
+  useMenuAction(
+    'refreshPreview',
+    !busy && (ready || error) && address === route ? refresh : undefined,
+  )
   const context = document.getElementById('projectContext')
   const key = { projectId: project.id, versionId: version.id }
 
@@ -268,7 +273,7 @@ export function Studio(props: Props & { initial: Review }) {
                 htmlType="button"
                 type="text"
                 aria-label="刷新预览"
-                onClick={() => visit(route)}
+                onClick={refresh}
                 icon={<RefreshCw size={15} />}
               />
             )}
@@ -309,7 +314,7 @@ export function Studio(props: Props & { initial: Review }) {
         </div>
         <Canvas
           {...{ api, page, device, error }}
-          retry={() => visit(route)}
+          retry={refresh}
           hidden={obscured || !!dialog}
           info={
             <span

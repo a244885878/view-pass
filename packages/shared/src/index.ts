@@ -38,7 +38,12 @@ export interface AuthBridge {
   onChange(listener: (state: AuthState) => void): () => void
 }
 
+export type MenuAction = 'settings' | 'refreshPreview'
+export type MenuBridge = { onMenu: (action: MenuAction, listener: () => void) => () => void }
+
 export const channels = {
+  menuAction: 'menu:action',
+  menuEnabled: 'menu:enabled',
   state: 'auth:state',
   signIn: 'auth:sign-in',
   cancel: 'auth:cancel',
