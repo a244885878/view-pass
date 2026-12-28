@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Alert, Button, Checkbox, Input, Modal, Spin } from 'antd'
+import { Alert, Button, Checkbox, Input, Modal } from 'antd'
 import { CircleAlert, Monitor, Smartphone, Tablet } from 'lucide-react'
 import type {
   Input as WorkspaceInput,
@@ -7,6 +7,7 @@ import type {
   Project,
   Version,
 } from '@viewpass/projects/contracts'
+import { PreviewSkeleton } from '../Loading'
 import { failure, type Client } from './client'
 import { usePreviewLayer, type Visibility } from './overlays'
 
@@ -165,7 +166,7 @@ export function Canvas({
               <Button onClick={retry}>重新加载</Button>
             </div>
           ) : !ready || (covered && !backdrop) ? (
-            <Spin aria-label="正在打开预览" />
+            <PreviewSkeleton />
           ) : backdrop?.src ? (
             <img className="previewBackdrop" src={backdrop.src} alt="" draggable={false} />
           ) : covered ? (

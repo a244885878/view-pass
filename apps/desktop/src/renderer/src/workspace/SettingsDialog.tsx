@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Modal, Spin, Switch } from 'antd'
+import { Alert, Button, Modal, Switch } from 'antd'
 import type { Input, Preferences } from '@viewpass/projects/contracts'
 import { version } from '../../../../package.json'
+import { SwitchSkeleton } from '../Loading'
 import { client, failure } from './client'
 import type { Visibility } from './overlays'
 import './settings.css'
@@ -71,13 +72,17 @@ export function SettingsDialog({
           <b>{name}</b>
           <p>{description}</p>
         </div>
-        <Switch
-          aria-label={name}
-          disabled={!prefs || !!saving}
-          loading={saving === field}
-          checked={prefs?.[field] ?? false}
-          onChange={(enabled) => void change(field, enabled)}
-        />
+        {prefs ? (
+          <Switch
+            aria-label={name}
+            disabled={!!saving}
+            loading={saving === field}
+            checked={prefs[field]}
+            onChange={(enabled) => void change(field, enabled)}
+          />
+        ) : (
+          <SwitchSkeleton />
+        )}
       </div>
     )
   }
@@ -93,7 +98,7 @@ export function SettingsDialog({
         if (!lock.current) close()
       }}
     >
-      <section className="preferences">
+      <section className="preferences" aria-busy={!prefs && !issue} aria-label="设置选项">
         <p>
           ViewPass v{version} · 本机账号 {account + 1} · 更改自动保存在本机
         </p>
@@ -108,8 +113,6 @@ export function SettingsDialog({
               </Button>
             }
           />
-        ) : !prefs ? (
-          <Spin />
         ) : (
           <>
             {option('resumeReview')}

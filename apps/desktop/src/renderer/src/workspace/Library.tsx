@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Alert, Button, Input, Spin } from 'antd'
+import { Alert, Button, Input } from 'antd'
 import {
   Check,
   ChevronRight,
@@ -20,6 +20,7 @@ import type {
   Version,
 } from '@viewpass/projects/contracts'
 import { art } from '../illustrations'
+import { LibrarySkeleton } from '../Loading'
 import { EditVersion, Sha, VersionDialog } from './VersionDialog'
 import { client, failure, formatDate, sourceLabel } from './client'
 import { BookOpen, Play } from 'lucide-react'
@@ -54,6 +55,7 @@ function Cover() {
   )
 }
 
+type Pending = 'list' | 'add' | 'version' | 'example' | Version
 type Dialog = { repo: Repository; project?: Project } | { project: Project; version: Version }
 export function Library({ sessionId, obscured }: { sessionId: string; obscured: boolean }) {
   const [opened, setOpened] = useState<{ project: Project; version: Version; initial: Review }>()
@@ -62,51 +64,52 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
   const [projects, setProjects] = useState<Project[]>()
   const [selected, select] = useState<string>()
   const { value: dialog, show: setDialog, dismiss, visibility } = useDialog<Dialog>()
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<Pending>()
+  const busy = !!pending
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const run = useCallback(async (action: Pending, work: () => Promise<void>) => {
+    setError('')
+    setPending(action)
+    try {
+      await work()
+    } catch (e) {
+      setError(failure(e))
+    } finally {
+      setPending(undefined)
+    }
+  }, [])
   const begin = useCallback(
     async (project: Project, version: Version) => {
-      setError('')
-      setBusy(true)
-      try {
-        const initial = await api('openReview', { projectId: project.id, versionId: version.id })
-        select(project.id)
-        setOpened({ project, version, initial })
-      } catch (e) {
-        setError(failure(e))
-      } finally {
-        setBusy(false)
-      }
+      const initial = await api('openReview', { projectId: project.id, versionId: version.id })
+      select(project.id)
+      setOpened({ project, version, initial })
     },
     [api],
   )
   const load = useCallback(
-    async (restore = false) => {
-      setError('')
-      setBusy(true)
-      try {
+    (restore = false) =>
+      run('list', async () => {
         const list = await api('list', {})
-        setProjects(list)
-        const stats = await api('progress', {})
-        setProgress(stats)
-        if (restore && stats[0]) {
-          const last = stats[0]
-          const project = list.find((p) => p.id === last.projectId)
-          const version = project?.versions.find((v) => v.id === last.id)
-          if (project && version) {
-            select(project.id)
-            if (last.active && (await api('preferences', {})).resumeReview)
-              await begin(project, version)
+        try {
+          const stats = await api('progress', {})
+          setProgress(stats)
+          if (restore && stats[0]) {
+            const last = stats[0]
+            const project = list.find((p) => p.id === last.projectId)
+            const version = project?.versions.find((v) => v.id === last.id)
+            if (project && version) {
+              select(project.id)
+              if (last.active && (await api('preferences', {})).resumeReview)
+                await begin(project, version)
+            }
           }
+        } finally {
+          // 恢复审查前不闪过列表。即使进度读取失败，也保留已读到的项目。
+          setProjects(list)
         }
-      } catch (e) {
-        setError(failure(e))
-      } finally {
-        setBusy(false)
-      }
-    },
-    [api, begin],
+      }),
+    [api, begin, run],
   )
   useEffect(() => {
     let current = true
@@ -117,36 +120,28 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
       current = false
     }
   }, [load])
-  async function choose(project?: Project) {
+  function choose(project?: Project) {
     if (busy || dialog) return
-    setBusy(true)
-    setError('')
-    try {
+    return run(project ? 'version' : 'add', async () => {
       const repo = await api('choose', { projectId: project?.id })
       if (repo) setDialog({ repo, project })
-    } catch (e) {
-      setError(failure(e))
-    } finally {
-      setBusy(false)
-    }
+    })
   }
   const saved = (project: Project) => {
     setProjects((list) => [project, ...(list ?? []).filter((p) => p.id !== project.id)])
     select(project.id)
     setQuery('')
   }
-  async function openExample() {
+  function openExample() {
     if (busy) return
-    setBusy(true)
-    try {
+    return run('example', async () => {
       const project = await api('example', {})
-      saved(project)
-      await begin(project, project.versions[0]!)
-    } catch (e) {
-      setError(failure(e))
-    } finally {
-      setBusy(false)
-    }
+      try {
+        await begin(project, project.versions[0]!)
+      } finally {
+        saved(project)
+      }
+    })
   }
   const common = {
     api,
@@ -183,14 +178,14 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
           type="error"
           title={error}
           action={
-            <Button onClick={() => void load()} size="small">
+            <Button onClick={() => void load()} size="small" disabled={busy}>
               刷新列表
             </Button>
           }
         />
       )}
       {!projects ? (
-        !error && <Spin className="pendingLibrary" />
+        !error && <LibrarySkeleton />
       ) : !project ? (
         <div className="welcome">
           <Cover />
@@ -201,7 +196,8 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
               type="primary"
               size="large"
               icon={<Plus size={18} />}
-              loading={busy}
+              disabled={busy}
+              loading={pending === 'add'}
               onClick={() => choose()}
             >
               添加本地项目
@@ -210,6 +206,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
               size="large"
               icon={<BookOpen size={17} />}
               disabled={busy}
+              loading={pending === 'example'}
               onClick={openExample}
             >
               体验示例项目
@@ -229,6 +226,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
                 icon={<Plus size={18} />}
                 onClick={() => choose()}
                 disabled={busy}
+                loading={pending === 'add'}
               />
             </div>
             <Input
@@ -258,6 +256,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
             <Button
               type="text"
               className="tryExample"
+              loading={pending === 'example'}
               disabled={busy}
               icon={<BookOpen size={15} />}
               onClick={openExample}
@@ -283,7 +282,8 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
                 <Button
                   type="primary"
                   icon={<Plus size={16} />}
-                  loading={busy}
+                  disabled={busy}
+                  loading={pending === 'version'}
                   onClick={() => choose(project)}
                 >
                   新建版本
@@ -313,6 +313,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
                         <Button
                           type="text"
                           size="small"
+                          disabled={busy}
                           aria-label={'编辑版本 ' + v.name}
                           icon={<Pencil size={14} />}
                           onClick={() => setDialog({ project, version: v })}
@@ -350,7 +351,8 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
                         ghost
                         icon={<Play size={14} />}
                         disabled={busy}
-                        onClick={() => void begin(project, v)}
+                        loading={pending === v}
+                        onClick={() => void run(v, () => begin(project, v))}
                       >
                         {stat ? (stat.done ? '查看审查' : '继续审查') : '开始审查'}
                       </Button>

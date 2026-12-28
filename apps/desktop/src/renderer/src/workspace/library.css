@@ -30,11 +30,8 @@
   grid-row: 1;
   margin: 12px 24px 0;
 }
-.library > :is(.pendingLibrary, .libraryBody, .welcome) {
+.library > :is(.libraryBody, .welcome) {
   grid-row: 2;
-}
-.pendingLibrary {
-  place-self: center;
 }
 .welcome {
   overflow: auto;

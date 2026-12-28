@@ -167,25 +167,6 @@ details p {
   background: #fff1eb;
   color: #aa412c;
 }
-.pendingIcon {
-  display: grid;
-  place-items: center;
-  background: var(--faint);
-  color: var(--iris);
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
-  margin-bottom: 18px;
-}
-.pendingIcon svg {
-  animation: spin 1.4s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .workbench {
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
@@ -228,9 +209,6 @@ details p {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pendingIcon svg {
-    animation: none;
-  }
   .pager span {
     transition: none;
   }
@@ -243,12 +221,6 @@ details p {
 .accountSelect {
   width: 100%;
   margin-bottom: 12px;
-}
-.checking {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--quiet);
 }
 button.account {
   font: inherit;

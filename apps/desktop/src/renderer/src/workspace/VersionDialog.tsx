@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Alert, AutoComplete, Button, Input, Modal, Segmented, Select, Spin } from 'antd'
+import { Alert, AutoComplete, Button, Input, Modal, Segmented, Select } from 'antd'
 import { Check, Copy, Folder, GitBranch, GitCommitHorizontal, Tag } from 'lucide-react'
 import type { Project, Repository, Snapshot, Source, Version } from '@viewpass/projects/contracts'
 import { failure, formatDate, sourceLabel, type Client } from './client'
+import { CommitSkeleton } from '../Loading'
 import type { Visibility } from './overlays'
 
 interface Common {
@@ -314,7 +315,7 @@ export function VersionDialog(
               ))}
             </>
           ) : (
-            <Spin size="small" aria-label="读取固定提交" />
+            <CommitSkeleton />
           )}
         </div>
         <div className="recordFields">

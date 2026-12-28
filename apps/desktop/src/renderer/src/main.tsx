@@ -1,13 +1,12 @@
 import { StrictMode, useState } from 'react'
 import zhCN from 'antd/locale/zh_CN'
 import { createRoot } from 'react-dom/client'
-import { Button, ConfigProvider, Modal, Spin, Select, Popover } from 'antd'
+import { Button, ConfigProvider, Modal, Select, Popover } from 'antd'
 import {
   ArrowUpRight,
   ChevronDown,
   CircleAlert,
   Info,
-  LoaderCircle,
   LogOut,
   Settings,
   ShieldCheck,
@@ -15,6 +14,7 @@ import {
 import type { AuthState, SignInIssue, SignedIn } from '@viewpass/shared'
 import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
+import { AccountSkeleton, SessionSkeleton } from './Loading'
 import { SettingsDialog } from './workspace/SettingsDialog'
 import { Library } from './workspace/Library'
 import { PreviewLayerProvider, useDialog, useMenuAction } from './workspace/overlays'
@@ -121,9 +121,7 @@ function SignIn({ issue, accounts, recent }: Extract<AuthState, { status: 'signe
 function Waiting() {
   return (
     <>
-      <div className="pendingIcon">
-        <LoaderCircle size={24} />
-      </div>
+      <AccountSkeleton />
       <h1>等待 ChatGPT 授权</h1>
       <p className="lead">请在系统浏览器中完成登录。验证成功后，ViewPass 会自动打开工作台。</p>
       <Button block size="large" onClick={cancel}>
@@ -236,10 +234,7 @@ function App() {
               {(view.status === 'loading' ||
                 view.status === 'restoring' ||
                 view.status === 'signing-out') && (
-                <div role="status" className="checking">
-                  <Spin />
-                  {view.status === 'signing-out' ? '正在退出登录…' : '正在验证本机会话…'}
-                </div>
+                <SessionSkeleton signingOut={view.status === 'signing-out'} />
               )}
               {view.status === 'signed-out' && <SignIn {...view} />}
               {view.status === 'pending' && <Waiting />}

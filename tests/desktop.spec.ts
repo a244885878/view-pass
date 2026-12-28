@@ -69,6 +69,8 @@ test('登录窗口隔离、功能预览、取消重试和拒绝授权', async ()
     await button.click()
     await win.getByRole('button', { name: '前往浏览器' }).click()
     await expect(win.getByText('等待 ChatGPT 授权')).toBeVisible()
+    await expect(win.locator('.loginForm .ant-skeleton')).toBeVisible()
+    await expect(win.locator('.loginForm .ant-spin')).toHaveCount(0)
     await expect.poll(authURL).toBeTruthy()
     const first = await authURL()
     expect(new URL(first!).searchParams.get('scope')).toBe(

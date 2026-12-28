@@ -1,0 +1,111 @@
+.sessionLoading {
+  display: grid;
+  gap: 26px;
+  color: var(--quiet);
+  font-size: 13px;
+}
+.accountLoading {
+  margin-bottom: 22px;
+}
+.accountLoading .ant-skeleton-section .ant-skeleton-paragraph {
+  margin: 10px 0 0;
+}
+.libraryLoading .projectList {
+  display: flex;
+  flex-direction: column;
+  gap: 23px;
+  padding: 10px 7px;
+}
+.libraryLoading .projectList .ant-skeleton-title {
+  margin: 1px 0 0;
+}
+.libraryLoading .projectView,
+.libraryLoading .projectNav {
+  overflow: hidden;
+}
+.libraryLoading .versionList {
+  margin-top: 19px;
+}
+.libraryLoading .ant-skeleton-element {
+  flex: none;
+}
+.libraryLoading .ant-skeleton-section .ant-skeleton-paragraph {
+  margin: 16px 0 0;
+}
+.preferenceRow .switchLoading {
+  display: flex;
+  flex: 0 0 44px;
+  margin-top: 2px;
+}
+.commitLoading {
+  width: 100%;
+  min-width: 0;
+}
+.commitLoading .ant-skeleton-section .ant-skeleton-paragraph {
+  margin: 11px 0 0;
+}
+.commitLoading .ant-skeleton-section .ant-skeleton-paragraph > li,
+.loadingCards .ant-skeleton-section .ant-skeleton-paragraph > li {
+  height: 12px;
+}
+.commitLoading .ant-skeleton-section .ant-skeleton-paragraph > li + li,
+.loadingCards .ant-skeleton-section .ant-skeleton-paragraph > li + li {
+  margin-top: 10px;
+}
+
+.previewLoading {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  text-align: left;
+}
+.loadingPage {
+  display: grid;
+  padding: clamp(12px, 4cqw, 36px);
+  gap: clamp(12px, 4cqh, 24px);
+}
+.loadingPageNav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.loadingPageNav > :last-child {
+  margin-left: auto;
+}
+.loadingPage .ant-skeleton-element {
+  display: flex;
+}
+.loadingPage .loadingBanner .ant-skeleton-node,
+.loadingPage .loadingCard .ant-skeleton-node {
+  width: 100%;
+  border-radius: 9px;
+}
+.loadingPage .loadingBanner .ant-skeleton-node {
+  height: min(27cqh, 205px);
+}
+.loadingPage .loadingCard .ant-skeleton-node {
+  height: min(18cqh, 150px);
+}
+.loadingCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3cqw;
+}
+.loadingCards .ant-skeleton-section .ant-skeleton-paragraph {
+  margin: 14px 0 0;
+}
+@container (max-width: 480px) {
+  .loadingCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .loadingCards > :last-child {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .libraryLoading .projectList {
+    flex-direction: row;
+    padding-block: 7px;
+  }
+}
