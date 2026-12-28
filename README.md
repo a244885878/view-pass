@@ -2,7 +2,9 @@
 
 Review every state, one screen at a time.
 
-ViewPass 是用于走查网页状态的桌面应用。v0.1.4 是首个可试用的 macOS 版本。可用 ChatGPT 登录，导入本机 Git 项目，按固定版本预览网页并逐项审查。[开发排期](docs/roadmap.md)列出后续功能。[交互原型](docs/prototype/index.html)使用模拟数据展示设计。
+ViewPass 是用于走查网页状态的桌面应用。v0.1.4 是首个可试用的 macOS 版本。可用 ChatGPT 登录，导入本机 Git 项目，按固定版本预览网页并逐项审查。当前先收集人工走查反馈。场景自动重放、问题标注、版本对比和 AI 试改仍在规划中。
+
+[1.0 总规划与 v0.1.4 对照](docs/roadmap.md) · [本地可筛选排期](docs/roadmap.html) · [设计文档与模拟原型](docs/README.md)
 
 ## 第一次试用
 

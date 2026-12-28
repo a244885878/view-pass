@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ViewPass 1.0 · 功能排期</title>
+<title>ViewPass 1.0 开发规划与 v0.1.4 对照</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#1f2235;--muted:#60667d;--line:#e2e5ef;--violet:#5548db;color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;background:#f7f8fc;-webkit-font-smoothing:antialiased}
 body{margin:0}
-main,nav{max-width:1320px;margin:auto;padding:0 4%}
+main,nav{max-width:1420px;margin:auto;padding:0 4%}
 header{border-bottom:1px solid var(--line);background:white}
 nav,nav b,form,ul,details[open],ol{display:flex;align-items:center;gap:18px}
 nav{height:65px}nav b{font-size:21px;gap:8px;letter-spacing:-.8px;margin-right:auto}
@@ -14,7 +14,7 @@ a{color:var(--violet);text-decoration:none;font-size:14px;font-weight:550}
 a:hover{text-decoration:underline}
 h1{font-size:clamp(28px,3vw,38px);line-height:1.23;margin:39px 0 12px;letter-spacing:-1px}
 p,li{color:var(--muted);font-size:14px;line-height:1.8;margin:0}
-p strong,li strong{color:#272c41}article{max-width:890px}
+p strong,li strong{color:#272c41}
 ul,ol,details[open]{display:block}
 li{margin-bottom:9px}
 li:last-child{margin-bottom:0}
@@ -31,399 +31,522 @@ output{margin-left:auto;font-size:13px;color:var(--muted)}
 .timeline button span{letter-spacing:.2px;font:12px ui-monospace,monospace;display:block;margin-bottom:6px}
 .timeline button:hover,.timeline [aria-pressed="true"]{border-color:var(--violet);background:#f0efff;color:#4436c4}
 h2{font-size:20px;margin:30px 0 15px}h2 span{margin-right:12px;color:var(--violet);font-size:16px;font-weight:600;font-family:ui-monospace,monospace}
+.meta{margin:26px 0 8px;font-size:13px;color:var(--muted)}
+h1{margin-top:0}
+.intro{max-width:1080px;color:var(--ink);font-size:16px}
+.next{margin-top:16px;padding:12px 16px;background:#eeedff;border-left:3px solid var(--violet);border-radius:0 6px 6px 0;color:#414664}
+.next strong{color:#4035ac}
+.jump{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.jump a{white-space:nowrap}
+#schedule{scroll-margin-top:16px}
 table{border:1px solid var(--line);background:white;width:100%;border-spacing:0;border-radius:11px;overflow:hidden;table-layout:fixed}
-td,th{text-align:left;padding:15px 13px;vertical-align:top;border-bottom:1px solid #e9ebf3;font-size:14px;overflow-wrap:anywhere}
-th{color:#585e79;background:#eff1f8;font-size:13px;font-weight:570;padding-block:11px}
-tr:last-child td{border-bottom:none}th:first-child{width:7%}th:nth-child(2){width:12.5%}th:nth-child(3){width:26%}th:nth-child(4){width:10%}th:last-child{width:13%}
-td:first-child{font-weight:650}td:nth-child(2){font-weight:560;color:var(--violet)}
-td:nth-child(4),td:last-child{font-size:13px;color:#676e84}
-tr:has(.buffer) td{background:#f2f9f6;color:#216553}tbody tr:hover td{background:#f7f7ff}
-footer{margin:45px 0 70px;border-top:1px solid var(--line)}#empty{text-align:center;padding:50px}
-@media(max-width:900px){.timeline{grid-template-columns:repeat(3,1fr)}form{position:relative}input{width:210px}nav{gap:12px}th:nth-child(4){width:12%}th:first-child{width:9%}td,th{padding:10px 7px;font-size:13px}}
-@media(max-width:710px){nav a:first-of-type{display:none}.timeline button{font-size:13px;padding:10px 8px}form{gap:6px}input{flex:1 0 145px}form button,select{font-size:13px;padding:0 6px}table,tbody{display:block}thead{display:none}tbody tr:not([hidden]){display:grid;grid-template-columns:auto 1fr auto;border-bottom:1px solid #dce0ec;padding:15px;gap:6px}tr:last-child{border:none}td,td:last-child{border:none;padding:0}td:nth-child(3),td:nth-child(5){grid-column:1/-1}td:nth-child(3){font-size:15px;font-weight:590}td:nth-child(5){color:var(--muted)}td:nth-child(5):before{content:'验收　'}td:nth-child(4){grid-row:1;grid-column:3}td:nth-child(4):before{content:'前置 ' }td:last-child{grid-column:1/-1}td:last-child:before{content:'试用　'}tbody tr:has(.buffer){background:#f2f9f6}}
-@media print{header,form,.timeline{display:none}main{padding:0}td{padding:6px;font-size:11px}tr{break-inside:avoid}h2{break-after:avoid}body{background:white}}
-</style></head><body><header><nav><b><svg viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#584be6"/><path fill="#c9c8ff" d="M5 11h6l7 11-3 5Z"/><path fill="white" d="M12 22 22 7h7L16 27h-1Z"/></svg>ViewPass</b>
+td,th{text-align:left;padding:14px 12px;vertical-align:top;border-bottom:1px solid #e9ebf3;font-size:14px;overflow-wrap:anywhere}
+th{color:#525871;background:#eff1f8;font-size:13px;font-weight:600;padding-block:11px}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:600}
+#scope{margin:12px 0 30px}
+#scope th:first-child{width:18%}
+#scope th:nth-child(2){width:30%}
+#scope th:last-child{width:20%}
+#scope td:first-child span{display:block;color:var(--violet);font:600 13px/1.6 ui-monospace,monospace}
+#scope td:last-child,section td:last-child{font-size:13px;color:#555c74}
+#scope tr:nth-last-child(-n+2){background:#fafbfe}
+section th:first-child{width:8%}
+section th:nth-child(2){width:11%}
+section th:nth-child(3){width:19%}
+section th:nth-child(4){width:24%}
+section th:last-child{width:12%}
+section td:nth-child(2){font-weight:560;color:var(--violet)}
+section td:last-child span{display:block}
+.badge{display:block;width:fit-content;white-space:nowrap;font-size:12px;font-weight:550;border-radius:5px;padding:1px 7px;margin-top:5px;background:#eef0f6;color:#555d72}
+[data-state="已交付"] .badge{background:#dff5ec;color:#146350}
+[data-state="待复盘"] .badge{background:#ffebbd;color:#764600}
+[data-state="部分实现"] .badge{color:#4436bc;background:#eeebff}
+tr[data-state="待复盘"]{background:#fffaf0}
+tbody tr:hover td{background:#f7f7ff}
+footer{margin:45px 0 70px;border-top:1px solid var(--line)}
+#empty{text-align:center;padding:50px}
+@media(max-width:1100px){td,th{padding:10px 8px;font-size:13px}section th:first-child{width:9%}.timeline button{padding:10px 8px;font-size:13px}}
+@media screen and (max-width:920px){
+ .timeline{grid-template-columns:repeat(3,1fr)}
+ form{position:relative;gap:6px}input{flex:1 0 170px}nav{gap:12px}
+ form button,select{font-size:13px;padding:0 6px}
+ table,tbody{display:block}
+ #scope,section table{position:relative}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tbody tr:not([hidden]){display:grid;grid-template-columns:auto 1fr;gap:7px 12px;border-bottom:1px solid #dce0ec;padding:15px}
+ tbody tr:last-child{border:none}
+ td,td:last-child{grid-column:1/-1;border:none;padding:0}
+ td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:12px;display:block;font-weight:550}
+ #scope td:first-child,section td:nth-child(3){font-size:15px;font-weight:590}
+ #scope td:first-child span,section td:last-child span,.badge{display:inline-block;margin:0 8px 0 0}
+ section td:first-child{grid-column:1;grid-row:1}
+ section td:nth-child(2){grid-column:2;grid-row:1;text-align:right}
+ .badge{margin-left:8px}
+}
+@media screen and (max-width:530px){nav a:first-of-type{display:none}nav{gap:9px}nav a{font-size:13px}h2{font-size:18px}.jump{flex-wrap:wrap;margin-bottom:10px}.jump h2{margin-bottom:0}h1{font-size:26px}.timeline button span{font-size:11px}.timeline button{padding:9px 5px}}
+@media print{header,form,.timeline,.jump a,details:not([open]){display:none}main{padding:0}td,th,section td:last-child,#scope td:last-child,.badge{padding:5px;font-size:10px}tr{break-inside:avoid}h2{break-after:avoid}body{background:white}}
+</style></head><body id="top"><header><nav><b><svg viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="#584be6"/><path fill="#c9c8ff" d="M5 11h6l7 11-3 5Z"/><path fill="white" d="M12 22 22 7h7L16 27h-1Z"/></svg>ViewPass</b>
 <a href="roadmap.md">Markdown</a><a href="前端审查工具-产品与技术设计-v0.4.html">设计文档</a><a href="prototype/index.html">登录原型 ↗</a></nav></header>
-<main><h1>1.0 功能排期</h1><article><p><strong>先在第 5 周交付能审两个真实页面的内测版。</strong> 第 11 周验证能否省掉重复点击，第 17 周让设计师直接标注和求助 ChatGPT。先看人工走查是否提效，再开放更高风险的源码试改。每个版本有独立验收结果，前一版有阻断问题就先修复。</p>
-</article>
+<main>
+<p class="meta">2026-12-28　·　桌面端 <a href="https://github.com/a244885878/view-pass/commit/8ce8485976a6dc434a5cc418b419eceb6bbbdf8f">8ce8485</a>　·　原设计 v0.4</p>
+<h1>1.0 开发规划与 v0.1.4 对照</h1>
+<p class="intro">v0.1.4 已可在 macOS 试用。原计划 25 个功能版中，前 5 个已交付。现在可以登录、导入本机 Git 项目、固定版本预览、逐项走查并在重启后续审。</p>
+<p class="next"><strong>当前停在 W06，先收集试用反馈。</strong>用同一提交的两个真实页面对照原站，记录首次配置时间、重复走查耗时、漏项和误签。确认账号隔离、记录保存和源码安全后，再进入 v0.2.0 的项目托管启动与热更新。</p>
+<div class="jump"><h2>原设计与当前版本</h2><a href="#schedule">查看 34 周排期 ↓</a></div>
+<p>按设计稿 v0.4 第 14 节对照桌面端代码。原型演示不计交付，版本数不折算为功能完成率。P0 是 1.0 的必需范围，P1、P2 是扩展方向。 <a href="前端审查工具-产品与技术设计-v0.4.html#s14">查看 52 条验收用例 ↗</a></p>
+<table id="scope" aria-label="原设计与当前版本">
+<thead><tr><th scope="col">原设计里程碑</th><th scope="col">v0.1.4 能力</th><th scope="col">尚缺功能或验证</th><th scope="col">对应版本或阶段</th></tr></thead>
+<tbody>
+<tr>
+<td><span>P0-H</span>工作台登录</td>
+<td data-label="v0.1.4 能力">可用。ChatGPT 真实登录、加密恢复、账号和工作区隔离、退出锁定。身份有效时可不授予套餐权限。</td>
+<td data-label="尚缺功能或验证">接入 AI、MCP 后复测退出、过期和切换账号时的在途任务。</td>
+<td data-label="对应版本或阶段">0.1.0–0.1.1，W30、W33 复测</td>
+</tr>
+<tr>
+<td><span>P0-A</span>真实预览</td>
+<td data-label="v0.1.4 能力">部分可用。可从固定提交读取静态资源，或连接自己启动且通过核验的本机服务。</td>
+<td data-label="尚缺功能或验证">托管启动、静态服务、热更新、模拟请求、场景重放、Next.js 服务端取数隔离。</td>
+<td data-label="对应版本或阶段">0.1.3 → 0.2.0–0.2.2、0.3.4、0.4.4</td>
+</tr>
+<tr>
+<td><span>P0-B</span>人工走查</td>
+<td data-label="v0.1.4 能力">部分可用。手录页面、弹窗、抽屉，切换视口，键盘逐项判断，撤销、续审、手勾模块。</td>
+<td data-label="尚缺功能或验证">自动发现入口，区分候选、可复现和必查项。定位字段、补录操作、明确排除项，标记有问题或待复核。</td>
+<td data-label="对应版本或阶段">0.1.4 → 0.2.2–0.2.4、0.3.0、0.4.2</td>
+</tr>
+<tr>
+<td><span>P0-C</span>换版与模型</td>
+<td data-label="v0.1.4 能力">能为同一项目建多个版本，分别保存进度。还不能比较或沿用结论。</td>
+<td data-label="尚缺功能或验证">识别路由迁移、共享依赖和全局影响，生成变化队列。模型建议逐条确认，可脱敏导出。</td>
+<td data-label="对应版本或阶段">0.1.2 → 0.3.2、0.4.0–0.4.3、0.5.0</td>
+</tr>
+<tr>
+<td><span>P0-D</span>组件与修复</td>
+<td data-label="v0.1.4 能力">可人工操作网页。暂无组件清单、问题卡或修前修后对照。</td>
+<td data-label="尚缺功能或验证">识别组件变体和使用位置。圈图描述后，在同一场景复看手改或隔离试改结果，逐页人工确认。</td>
+<td data-label="对应版本或阶段">0.3.0、0.3.4、0.4.1、0.5.0–0.5.4</td>
+</tr>
+<tr>
+<td><span>P0-E</span>本地版本管理</td>
+<td data-label="v0.1.4 能力">部分可用。选应用和 Git 提交，编辑版本信息、复制标识，按账号、版本保存记录。</td>
+<td data-label="尚缺功能或验证">区分固定版本和本地修改。保存比较基准及历史，支持归档、回收站、导入导出和异常恢复。</td>
+<td data-label="对应版本或阶段">0.1.2 → 0.3.4、0.4.0、0.4.3</td>
+</tr>
+<tr>
+<td><span>P0-F</span>网页调试</td>
+<td data-label="v0.1.4 能力">未接入被审页面的 DevTools。</td>
+<td data-label="尚缺功能或验证">右键检查元素，查看控制台与网络。保护视口，调试时暂停签核，退出后恢复干净现场。</td>
+<td data-label="对应版本或阶段">0.3.1</td>
+</tr>
+<tr>
+<td><span>P0-G</span>ChatGPT 双向协作</td>
+<td data-label="v0.1.4 能力">可选默认模型、打开用量页。对话偏好只在本机保存，暂无推理、任务领取或自动改码。</td>
+<td data-label="尚缺功能或验证">主动分析模块、诊断选中页面。经授权由会话领取任务，核对材料、补丁范围与冲突，确认后再应用。</td>
+<td data-label="对应版本或阶段">0.1.4 → 0.3.2–0.3.3、0.5.0–0.5.4</td>
+</tr>
+<tr>
+<td><span>P1</span>降低重复劳动</td>
+<td data-label="v0.1.4 能力">当前按本机单人走查，尚无跨机协作和角色签核。</td>
+<td data-label="尚缺功能或验证">更多 Vite、Vue 与组件库适配，设计稿叠加、画廊、跨机导入、共享场景和分角色签核。</td>
+<td data-label="对应版本或阶段">未单独排期，先验证第二个项目</td>
+</tr>
+<tr>
+<td><span>P2</span>团队扩展</td>
+<td data-label="v0.1.4 能力">当前只审查网页，设备尺寸为浏览器视口。</td>
+<td data-label="尚缺功能或验证">内网只读报告、问题平台联动、更多浏览器和真机取证。</td>
+<td data-label="对应版本或阶段">按协作需求另评估</td>
+</tr>
+</tbody></table>
+<div class="jump" id="schedule"><h2>34 周开发排期</h2><a href="#top">返回功能对照 ↑</a></div>
+<p>进度按每周的交付范围标记。已交付指基础功能可用，待复盘指仍需真实项目对照，部分实现指后续版本已有个别功能可用，未启动指该周主要工作尚未开展。验收目标列保留原标准，跨版本用例需在同一候选构建上重新验证。</p>
 <details><summary>估算依据 · 1 名全职开发 · 29 个版本 + 5 个修复周 · 开发中</summary><ul>
-<li><strong>状态</strong>　已进入开发，当前版本见仓库 README。设计稿 v0.4 与软件版本号分别维护。</li>
 <li><strong>团队假设</strong>　1 名全职桌面 / TypeScript 开发负责实现与自测，每周 5 个工作日。产品、设计和测试按需参与，每周至少一次集中验收。表中的角色负责试用和反馈，不代表已有排班。</li>
-<li><strong>时间假设</strong>　W01 从实际开工周算起，按每个版本 1 周安排，建议 3 天实现、1 天联调、1 天验收。每 5 个功能版留 1 周集中修复，最后用 4 周完成试用与发布。共 25 个功能版 + 5 个修复周 + 4 个试用及发布版，建议预留 34 个工作周。节假日、账号开放等待、分发签名等待另计。尚无历史速度，W06 根据实际耗时重新估算。</li>
+<li><strong>时间假设</strong>　W01 从实际开工周算起，按每个版本 1 周安排，建议 3 天实现、1 天联调、1 天验收。每 5 个功能版留 1 周集中修复，最后用 4 周完成试用与发布。共 25 个功能版 + 5 个修复周 + 4 个试用及发布版，建议预留 34 个工作周。节假日、账号开放等待、分发签名等待另计。周次只表示原计划顺序，W06 结合实际耗时重新估算。</li>
 <li><strong>试点边界</strong>　先在 macOS 上用 React + Vite 的课程预约网页打通 2 页、2 弹窗、2 抽屉和 12 个必查项。Next.js、静态页面和第二套真实项目分批验收。只交付 Web 审查能力。登录和 AI 只接 ChatGPT。</li>
 <li><strong>依赖</strong>　每版沿用上个可用构建。表中另列关键前置周。T 编号对应设计稿第 14 节，跨版用例在早期只验当周部分，完整链路在 RC 重跑。排期中的试改只在工具管理的副本进行，应用到编辑目录需另行确认。</li>
 </ul>
 </details>
-<details><summary>后续 AI 协作与对话记录</summary><p>导入项目后先在本机识别页面，用户可再请求 ChatGPT 建议模块划分并选择采纳。选定页面后，可按问题请求分析、修复或改动，先在隔离副本预览差异，应用到原目录需另行确认。</p><p>默认只在 ViewPass 中组织任务，不创建或续写用户的 ChatGPT 对话或 Codex 持久线程。v0.1.4 已在设置中按账号独立保存两种偏好，初始均关闭，切换账号不可继承。当前没有外发能力，开启偏好不会创建对话。打开后仍须逐次核对项目、页面、材料和发送范围。关闭后不补发旧任务。</p><p>开启 ChatGPT 后目标为普通对话，开启 Codex 后按项目名称和路径归组并新建线程。能力边界和验收见<a href="roadmap.md">排期说明</a>。</p></details>
+<details><summary>后续 AI 协作与对话记录</summary><p>规划先由 v0.2.3 在本机发现入口，再由 v0.3.2 按需请求 ChatGPT 建议模块划分，逐条确认后采纳。v0.3.3 计划支持选定页面的只读诊断。v0.5 系列再支持授权试改、预览差异和单独确认写入。外部对话交接依赖相应接口验证，暂未锁定交付版本。</p><p>默认只在 ViewPass 中组织任务，不创建或续写用户的 ChatGPT 对话或 Codex 持久线程。v0.1.4 已在设置中按账号独立保存两种偏好，初始均关闭，切换账号不可继承。当前不发送项目材料，开启偏好不会创建对话。后续接通后，每次发送仍须核对项目、页面、材料和发送范围。关闭后不补发旧任务。</p><p>开启 ChatGPT 后目标为普通对话，开启 Codex 后按项目名称和路径归组并新建线程。能力边界和验收见<a href="roadmap.md">排期说明</a>。</p></details>
 <div class="timeline"><button type="button" data-i="1" aria-pressed="false"><span>W01 – W06</span>登录与首审</button><button type="button" data-i="2" aria-pressed="false"><span>W07 – W12</span>场景覆盖</button><button type="button" data-i="3" aria-pressed="false"><span>W13 – W18</span>标注与复看</button><button type="button" data-i="4" aria-pressed="false"><span>W19 – W24</span>增量审查</button><button type="button" data-i="5" aria-pressed="false"><span>W25 – W30</span>协助修复</button><button type="button" data-i="6" aria-pressed="false"><span>W31 – W34</span>试用与发布</button></div>
 <form><select aria-label="阶段" id="phase"><option value="">全部阶段</option><option value="1">登录与首审</option><option value="2">场景覆盖</option><option value="3">标注与复看</option><option value="4">增量审查</option><option value="5">协助修复</option><option value="6">试用与发布</option></select>
+<select id="state" aria-label="进度"><option value="">全部进度</option><option>已交付</option><option>待复盘</option><option>部分实现</option><option>未启动</option></select>
 <select id="role" aria-label="试用角色"><option value="">全部角色</option><option>开发</option><option>产品</option><option>设计</option><option>测试</option></select>
 <input type="search" aria-label="查找版本与功能" placeholder="搜索功能、版本、验收编号">
 <button type="reset">重置</button><output aria-live="polite">共 34 周</output></form>
 <p id="empty" hidden>没有找到匹配项，请重置筛选条件。</p>
-<section data-phase="1"><h2><span>01</span>登录和第一次人工走查</h2><table>
+<section data-phase="1"><h2 id="phase-1"><span>01</span>登录和第一次人工走查</h2><table aria-labelledby="phase-1">
 <thead>
 <tr>
-<th>周次</th>
-<th>软件版本</th>
-<th>本版交付</th>
-<th>前置</th>
-<th>验收动作与结果</th>
-<th>试用角色</th>
+<th scope="col">周次</th>
+<th scope="col">版本与进度</th>
+<th scope="col">原计划交付</th>
+<th scope="col">v0.1.4 现状与差距</th>
+<th scope="col">验收目标</th>
+<th scope="col">前置与试用角色</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr data-state="已交付">
 <td>W01</td>
-<td>0.1.0</td>
+<td>0.1.0 <span class="badge">已交付</span></td>
 <td>Electron、TS、Vite、Ant Design 桌面壳与 ChatGPT 登录</td>
-<td>测试账号</td>
-<td>从系统浏览器回到空工作台。取消、失败或过期回调不能进入。T47、T48</td>
-<td>开发、测试</td>
+<td data-label="v0.1.4 现状与差距">系统浏览器真实授权后进入桌面工作台。取消或失败可重试。</td>
+<td data-label="验收目标">从系统浏览器回到空工作台。取消、失败或过期回调不能进入。T47、T48</td>
+<td><span>前置 测试账号</span> <span class="role">开发、测试</span></td>
 </tr>
-<tr>
+<tr data-state="已交付">
 <td>W02</td>
-<td>0.1.1</td>
+<td>0.1.1 <span class="badge">已交付</span></td>
 <td>会话恢复、退出、账号分区、身份与套餐分离</td>
-<td>W01</td>
-<td>拒绝套餐后能人工审查。退出后锁住深链和本机工具，换账号看不到前一人的项目。T37、T49、T50、T51、T52</td>
-<td>测试</td>
+<td data-label="v0.1.4 现状与差距">系统加密保存会话，重启核验身份。过期锁定，账号与工作区分别保存数据。</td>
+<td data-label="验收目标">拒绝套餐后能人工审查。退出后锁住深链和本机工具，换账号看不到前一人的项目。T37、T49、T50、T51、T52</td>
+<td><span>前置 W01</span> <span class="role">测试</span></td>
 </tr>
-<tr>
+<tr data-state="已交付">
 <td>W03</td>
-<td>0.1.2</td>
+<td>0.1.2 <span class="badge">已交付</span></td>
 <td>添加本机项目，按提交、分支或标签建版本，记录存文件</td>
-<td>W02</td>
-<td>从分支创建两条独立记录，移动分支后旧版 SHA 不变。短 SHA 有歧义时停止。T01、T18、T19、T21</td>
-<td>开发</td>
+<td data-label="v0.1.4 现状与差距">能选仓库或应用目录，分支、标签和提交均固定到完整 SHA。可编辑名称、备注和复制标识。</td>
+<td data-label="验收目标">从分支创建两条独立记录，移动分支后旧版 SHA 不变。短 SHA 有歧义时停止。T01、T18、T19、T21</td>
+<td><span>前置 W02</span> <span class="role">开发</span></td>
 </tr>
-<tr>
+<tr data-state="已交付">
 <td>W04</td>
-<td>0.1.3</td>
+<td>0.1.3 <span class="badge">已交付</span></td>
 <td>隔离副本与独立网页预览，连接核准的本机 dev 服务</td>
-<td>W03</td>
-<td>两个指定路由可切换，版本不符明确受阻。被审页无特权，关闭时不停止用户进程。T14</td>
-<td>开发、测试</td>
+<td data-label="v0.1.4 现状与差距">可预览提交内的静态资源。需编译时要自行启动本机服务，缺版本标识时只读。</td>
+<td data-label="验收目标">两个指定路由可切换，版本不符明确受阻。被审页无特权，关闭时不停止用户进程。T14</td>
+<td><span>前置 W03</span> <span class="role">开发、测试</span></td>
 </tr>
-<tr>
+<tr data-state="已交付">
 <td>W05</td>
-<td>0.1.4</td>
+<td>0.1.4 <span class="badge">已交付</span></td>
 <td>工作台、手录入口、人工通过 / 受阻 / 跳过、撤销与续审</td>
-<td>W04</td>
-<td>审完第一页，在第二页退出。重登回到原位，跳过不计通过，完成模块必须手勾。T09</td>
-<td>产品、设计、测试</td>
+<td data-label="v0.1.4 现状与差距">示例预置 2 页、2 弹窗、2 抽屉，自适应和手机两种宽度共 12 项。导入项目后按可直达路径手录，支持键盘走查和续审。</td>
+<td data-label="验收目标">审完第一页，在第二页退出。重登回到原位，跳过不计通过，完成模块必须手勾。T09</td>
+<td><span>前置 W04</span> <span class="role">产品、设计、测试</span></td>
 </tr>
-<tr>
+<tr data-state="待复盘">
 <td>W06</td>
-<td class="buffer">修复周</td>
+<td>修复周 <span class="badge">待复盘</span></td>
 <td>首轮实用性复盘，冻结新增功能</td>
-<td>W01–05</td>
-<td>用同一提交对照原站走查。未登录可进入、串账号、审查记录丢失或原项目被改，任一发生就停止扩展</td>
-<td>全员</td>
+<td data-label="v0.1.4 现状与差距">已调整弹窗动效、预览闪烁、平板比例、中文菜单、骨架屏、复制和旧运行时清理。还缺同一提交的原站对照试用结果。</td>
+<td data-label="验收目标">用同一提交对照原站走查。未登录可进入、串账号、审查记录丢失或原项目被改，任一发生就停止扩展</td>
+<td><span>前置 W01–05</span> <span class="role">全员</span></td>
 </tr>
 </tbody></table>
-</section><section data-phase="2"><h2><span>02</span>减少重复操作</h2><table>
+</section><section data-phase="2"><h2 id="phase-2"><span>02</span>减少重复操作</h2><table aria-labelledby="phase-2">
 <thead>
 <tr>
-<th>周次</th>
-<th>软件版本</th>
-<th>本版交付</th>
-<th>前置</th>
-<th>验收动作与结果</th>
-<th>试用角色</th>
+<th scope="col">周次</th>
+<th scope="col">版本与进度</th>
+<th scope="col">原计划交付</th>
+<th scope="col">v0.1.4 现状与差距</th>
+<th scope="col">验收目标</th>
+<th scope="col">前置与试用角色</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr data-state="未启动">
 <td>W07</td>
-<td>0.2.0</td>
+<td>0.2.0 <span class="badge">未启动</span></td>
 <td>托管项目启动、端口与日志，内置 Node 静态服务和热更新</td>
-<td>W04</td>
-<td>两类网页改 CSS 后都能刷新。编译失败保留旧画面并禁用通过，禁止迟到更新替换新画面。T06、T14</td>
-<td>开发</td>
+<td data-label="v0.1.4 现状与差距">只连接现有服务。ViewPass 自身的开发热更新不覆盖被审项目，还缺进程托管和编译失败保护。</td>
+<td data-label="验收目标">两类网页改 CSS 后都能刷新。编译失败保留旧画面并禁用通过，禁止迟到更新替换新画面。T06、T14</td>
+<td><span>前置 W04</span> <span class="role">开发</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W08</td>
-<td>0.2.1</td>
+<td>0.2.1 <span class="badge">未启动</span></td>
 <td>合成样本和请求拦截，有数据、空、加载、失败、长文本</td>
-<td>W07</td>
-<td>请求可暂停和放行。缺规则就受阻，模拟写入及未知请求均不透传。T05</td>
-<td>测试</td>
+<td data-label="v0.1.4 现状与差距">内置示例用固定数据。缺 Mock 编辑器，不能配置缺字段、无权限、延迟或乱序响应，也不能暂停模拟写入。</td>
+<td data-label="验收目标">请求可暂停和放行。缺规则就受阻，模拟写入及未知请求均不透传。T05</td>
+<td><span>前置 W07</span> <span class="role">测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W09</td>
-<td>0.2.2</td>
+<td>0.2.2 <span class="badge">未启动</span></td>
 <td>路径录制、弹窗 / 抽屉直达、回到原项</td>
-<td>W08</td>
-<td>一键打开第二层取消确认，退出恢复焦点，不执行真实取消。切换身份不串样本。T02、T17</td>
-<td>测试、设计</td>
+<td data-label="v0.1.4 现状与差距">可按路径返回，重启不恢复表单临时输入。还不能录制点击、切换业务身份或重放嵌套弹层。</td>
+<td data-label="验收目标">一键打开第二层取消确认，退出恢复焦点，不执行真实取消。切换身份不串样本。T02、T17</td>
+<td><span>前置 W08</span> <span class="role">测试、设计</span></td>
 </tr>
-<tr>
+<tr data-state="部分实现">
 <td>W10</td>
-<td>0.2.3</td>
+<td>0.2.3 <span class="badge">部分实现</span></td>
 <td>本地路由分析、业务分组、人工补录与锁定</td>
-<td>W03、W09</td>
-<td>试点入口有发现依据。补录遗漏抽屉只重开受影响模块，重扫不覆盖人工分组。T10</td>
-<td>产品、开发</td>
+<td data-label="v0.1.4 现状与差距">能手建模块、补录和修正入口，补录会重开对应模块。缺源码与运行时扫描、人工锁定和重扫合并。</td>
+<td data-label="验收目标">试点入口有发现依据。补录遗漏抽屉只重开受影响模块，重扫不覆盖人工分组。T10</td>
+<td><span>前置 W03、W09</span> <span class="role">产品、开发</span></td>
 </tr>
-<tr>
+<tr data-state="部分实现">
 <td>W11</td>
-<td>0.2.4</td>
+<td>0.2.4 <span class="badge">部分实现</span></td>
 <td>元素清单、表单计数、隐藏入口、视口与定位</td>
-<td>W09–10</td>
-<td>点击清单定位字段，切换场景更新计数。390、768、1440 宽度的标注位置可核对。T03、T04、T15</td>
-<td>设计、测试</td>
+<td data-label="v0.1.4 现状与差距">已有自适应、390 像素手机和 768 × 1024 平板。缺自动盘点字段、选项、隐藏入口和检查定位。</td>
+<td data-label="验收目标">点击清单定位字段，切换场景更新计数。390、768、1440 宽度的标注位置可核对。T03、T04、T15</td>
+<td><span>前置 W09–10</span> <span class="role">设计、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W12</td>
-<td class="buffer">修复周</td>
+<td>修复周 <span class="badge">未启动</span></td>
 <td>走完 12 项并检查漏项</td>
-<td>W07–11</td>
-<td>四种角色分别完成一次走查。核对真值表、耗时、重复点击和无法到达的场景，不允许漏项被算作通过</td>
-<td>全员</td>
+<td data-label="v0.1.4 现状与差距">仅有示例与自动化走查。还需产品、设计、开发和测试分别验证覆盖、复现及耗时。</td>
+<td data-label="验收目标">四种角色分别完成一次走查。核对真值表、耗时、重复点击和无法到达的场景，不允许漏项被算作通过</td>
+<td><span>前置 W07–11</span> <span class="role">全员</span></td>
 </tr>
 </tbody></table>
-</section><section data-phase="3"><h2><span>03</span>从发现问题到原地复看</h2><table>
+</section><section data-phase="3"><h2 id="phase-3"><span>03</span>从发现问题到原地复看</h2><table aria-labelledby="phase-3">
 <thead>
 <tr>
-<th>周次</th>
-<th>软件版本</th>
-<th>本版交付</th>
-<th>前置</th>
-<th>验收动作与结果</th>
-<th>试用角色</th>
+<th scope="col">周次</th>
+<th scope="col">版本与进度</th>
+<th scope="col">原计划交付</th>
+<th scope="col">v0.1.4 现状与差距</th>
+<th scope="col">验收目标</th>
+<th scope="col">前置与试用角色</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr data-state="未启动">
 <td>W13</td>
-<td>0.3.0</td>
+<td>0.3.0 <span class="badge">未启动</span></td>
 <td>冻结画面、圈选、文字描述、脱敏和问题列表</td>
-<td>W11</td>
-<td>R18 重开仍能看见原始画面、框选位置和步骤。锚点失效明确提示。T25</td>
-<td>设计、测试</td>
+<td data-label="v0.1.4 现状与差距">弹窗背景仅临时保存在内存。尚不能保存脱敏截图、标注锚点、问题描述与复现步骤。</td>
+<td data-label="验收目标">R18 重开仍能看见原始画面、框选位置和步骤。锚点失效明确提示。T25</td>
+<td><span>前置 W11</span> <span class="role">设计、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W14</td>
-<td>0.3.1</td>
+<td>0.3.1 <span class="badge">未启动</span></td>
 <td>被审网页 DevTools 与调试结束后恢复</td>
-<td>W07、W11</td>
-<td>Console 和 Elements 只作用于当前网页。调试时阻止误签，临时 CSS 不算正式修改。T33、T34、T35、T36</td>
-<td>开发</td>
+<td data-label="v0.1.4 现状与差距">暂无面向被审页面的检查元素、控制台、网络面板及调试恢复。</td>
+<td data-label="验收目标">Console 和 Elements 只作用于当前网页。调试时阻止误签，临时 CSS 不算正式修改。T33、T34、T35、T36</td>
+<td><span>前置 W07、W11</span> <span class="role">开发</span></td>
 </tr>
-<tr>
+<tr data-state="部分实现">
 <td>W15</td>
-<td>0.3.2</td>
+<td>0.3.2 <span class="badge">部分实现</span></td>
 <td>ChatGPT 套餐授权、管理用量、目录分析及提案确认</td>
-<td>W02、W10</td>
-<td>只发送获准摘要，提案需人工采纳。限额不清空人工进度，过期建议不覆盖分组。T13、T37、T38、T45、T46</td>
-<td>产品、开发</td>
+<td data-label="v0.1.4 现状与差距">获授权后可选模型。「查看额度」提供官网和客户端入口，应用内不显示余额。缺推理回执、限额处理和 AI 模块拆分建议。</td>
+<td data-label="验收目标">只发送获准摘要，提案需人工采纳。限额不清空人工进度，过期建议不覆盖分组。T13、T37、T38、T45、T46</td>
+<td><span>前置 W02、W10</span> <span class="role">产品、开发</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W16</td>
-<td>0.3.3</td>
+<td>0.3.3 <span class="badge">未启动</span></td>
 <td>从问题卡发起 ChatGPT 诊断，只读建议</td>
-<td>W13、W15</td>
-<td>只附用户选中的裁切图。网络中断保留问题，不擅自重发或修改源文件。T39、T41、T42</td>
-<td>设计、测试</td>
+<td data-label="v0.1.4 现状与差距">尚不能对选定页面发起 AI 诊断、确认裁切图和代码范围，或在中断后核对任务进度。</td>
+<td data-label="验收目标">只附用户选中的裁切图。网络中断保留问题，不擅自重发或修改源文件。T39、T41、T42</td>
+<td><span>前置 W13、W15</span> <span class="role">设计、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W17</td>
-<td>0.3.4</td>
+<td>0.3.4 <span class="badge">未启动</span></td>
 <td>本地手改、热更新后重放，修前修后对照</td>
-<td>W07、W09、W13</td>
-<td>S-07 经整页重载仍能恢复。W 本地复核不覆盖固定提交 B，环境变化禁止直接比较。T06、T07、T08</td>
-<td>开发、设计</td>
+<td data-label="v0.1.4 现状与差距">能刷新预览和回到本项。缺独立编辑副本、同条件重放及原图、当前画面和差异对照。</td>
+<td data-label="验收目标">S-07 经整页重载仍能恢复。W 本地复核不覆盖固定提交 B，环境变化禁止直接比较。T06、T07、T08</td>
+<td><span>前置 W07、W09、W13</span> <span class="role">开发、设计</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W18</td>
-<td class="buffer">修复周</td>
+<td>修复周 <span class="badge">未启动</span></td>
 <td>固定回归预约弹窗和筛选抽屉</td>
-<td>W13–17</td>
-<td>试跑 20 次保存，目标至少 19 次正确回到现场，失败时明确阻断。误签、未授权发送和版本混淆均须为零</td>
-<td>全员</td>
+<td data-label="v0.1.4 现状与差距">预约提交中的手机场景 S-07 与窄抽屉裁切问题 R18 尚未完成连续回归。</td>
+<td data-label="验收目标">试跑 20 次保存，目标至少 19 次正确回到现场，失败时明确阻断。误签、未授权发送和版本混淆均须为零</td>
+<td><span>前置 W13–17</span> <span class="role">全员</span></td>
 </tr>
 </tbody></table>
-</section><section data-phase="4"><h2><span>04</span>减少跨页与跨版本复查</h2><table>
+</section><section data-phase="4"><h2 id="phase-4"><span>04</span>减少跨页与跨版本复查</h2><table aria-labelledby="phase-4">
 <thead>
 <tr>
-<th>周次</th>
-<th>软件版本</th>
-<th>本版交付</th>
-<th>前置</th>
-<th>验收动作与结果</th>
-<th>试用角色</th>
+<th scope="col">周次</th>
+<th scope="col">版本与进度</th>
+<th scope="col">原计划交付</th>
+<th scope="col">v0.1.4 现状与差距</th>
+<th scope="col">验收目标</th>
+<th scope="col">前置与试用角色</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr data-state="未启动">
 <td>W19</td>
-<td>0.4.0</td>
+<td>0.4.0 <span class="badge">未启动</span></td>
 <td>默认基准、临时比较、对比记录与变更原因</td>
-<td>W03、W17</td>
-<td>切换临时基准不污染项目默认值，历史对比可追溯到固定双方。T19、T20</td>
-<td>产品、开发</td>
+<td data-label="v0.1.4 现状与差距">各版本独立保存。还不能指定默认基准、临时比较或查询历史差异。</td>
+<td data-label="验收目标">切换临时基准不污染项目默认值，历史对比可追溯到固定双方。T19、T20</td>
+<td><span>前置 W03、W17</span> <span class="role">产品、开发</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W20</td>
-<td>0.4.1</td>
+<td>0.4.1 <span class="badge">未启动</span></td>
 <td>公共组件识别、独立变体、宿主调用清单</td>
-<td>W10–11</td>
-<td>同名不同实现分开。独立预览正常仍保留窄抽屉问题，缺上下文退回原页。T23、T24</td>
-<td>设计、开发</td>
+<td data-label="v0.1.4 现状与差距">暂无组件定义、实例分组、独立预览或使用位置清单。</td>
+<td data-label="验收目标">同名不同实现分开。独立预览正常仍保留窄抽屉问题，缺上下文退回原页。T23、T24</td>
+<td><span>前置 W10–11</span> <span class="role">设计、开发</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W21</td>
-<td>0.4.2</td>
+<td>0.4.2 <span class="badge">未启动</span></td>
 <td>依赖传播、增量复核、旧问题迁移</td>
-<td>W19–20</td>
-<td>仅改共用样式，两处宿主都提示复核。无关改动不触发全量，新旧入口待人工对应。T11、T12</td>
-<td>测试、产品</td>
+<td data-label="v0.1.4 现状与差距">新版需单独审查。尚不能跟踪共享依赖、沿用有依据的结论或确认旧问题迁移。</td>
+<td data-label="验收目标">仅改共用样式，两处宿主都提示复核。无关改动不触发全量，新旧入口待人工对应。T11、T12</td>
+<td><span>前置 W19–20</span> <span class="role">测试、产品</span></td>
 </tr>
-<tr>
+<tr data-state="部分实现">
 <td>W22</td>
-<td>0.4.3</td>
+<td>0.4.3 <span class="badge">部分实现</span></td>
 <td>归档、回收站、导入导出、脱敏报告、异常恢复</td>
-<td>W03、W13、W19</td>
-<td>清缓存可恢复。磁盘满不误报成功，删除不动源码，非法归档拒绝。T22、T30、T31、T32</td>
-<td>测试</td>
+<td data-label="v0.1.4 现状与差距">本机文件保存，审查记录写入回执中断时可读回核对。缺归档、回收站、报告和完整恢复演练。</td>
+<td data-label="验收目标">清缓存可恢复。磁盘满不误报成功，删除不动源码，非法归档拒绝。T22、T30、T31、T32</td>
+<td><span>前置 W03、W13、W19</span> <span class="role">测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W23</td>
-<td>0.4.4</td>
+<td>0.4.4 <span class="badge">未启动</span></td>
 <td>第二项目适配，验证 Next.js 服务端取数隔离</td>
-<td>W08–11</td>
-<td>未知 SSR 上游受阻。缺框架支持明确降级到通用网页审查，严禁自动连接真实业务环境。T16</td>
-<td>开发、测试</td>
+<td data-label="v0.1.4 现状与差距">当前核验本机前端资源。未验证 Next.js 服务端请求隔离，暂不承诺 SSR 支持。</td>
+<td data-label="验收目标">未知 SSR 上游受阻。缺框架支持明确降级到通用网页审查，严禁自动连接真实业务环境。T16</td>
+<td><span>前置 W08–11</span> <span class="role">开发、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W24</td>
-<td class="buffer">修复周</td>
+<td>修复周 <span class="badge">未启动</span></td>
 <td>两个项目、三个版本交叉走查</td>
-<td>W19–23</td>
-<td>核验复用依据、未知影响和迁移，检查对比记录与实际提交匹配。高风险变化漏报要先修复</td>
-<td>全员</td>
+<td data-label="v0.1.4 现状与差距">还需两个项目和三个版本交叉验证，核对共享影响与历史记录。</td>
+<td data-label="验收目标">核验复用依据、未知影响和迁移，检查对比记录与实际提交匹配。高风险变化漏报要先修复</td>
+<td><span>前置 W19–23</span> <span class="role">全员</span></td>
 </tr>
 </tbody></table>
-</section><section data-phase="5"><h2><span>05</span>让 ChatGPT 协助修复</h2><table>
+</section><section data-phase="5"><h2 id="phase-5"><span>05</span>让 ChatGPT 协助修复</h2><table aria-labelledby="phase-5">
 <thead>
 <tr>
-<th>周次</th>
-<th>软件版本</th>
-<th>本版交付</th>
-<th>前置</th>
-<th>验收动作与结果</th>
-<th>试用角色</th>
+<th scope="col">周次</th>
+<th scope="col">版本与进度</th>
+<th scope="col">原计划交付</th>
+<th scope="col">v0.1.4 现状与差距</th>
+<th scope="col">验收目标</th>
+<th scope="col">前置与试用角色</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr data-state="未启动">
 <td>W25</td>
-<td>0.5.0</td>
+<td>0.5.0 <span class="badge">未启动</span></td>
 <td>本地 MCP 任务领取、目录建议与问题回写</td>
-<td>W02、W15–16</td>
-<td>同一任务两个入口只执行一次。未登录、越权、授权过期均拒绝，不能回写通过。T26、T27、T40、T44</td>
-<td>开发、测试</td>
+<td data-label="v0.1.4 现状与差距">ChatGPT 对话和 Codex 项目对话仅保存偏好，默认都关闭。没有 MCP 服务、任务领取或结果回写。</td>
+<td data-label="验收目标">同一任务两个入口只执行一次。未登录、越权、授权过期均拒绝，不能回写通过。T26、T27、T40、T44</td>
+<td><span>前置 W02、W15–16</span> <span class="role">开发、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W26</td>
-<td>0.5.1</td>
+<td>0.5.1 <span class="badge">未启动</span></td>
 <td>文件范围授权、补丁格式和基础摘要校验</td>
-<td>W16、W20、W25</td>
-<td>单页任务试图改共享文件时停止。旧摘要和未获准路径拒绝，两条入口同规则。T28、T42</td>
-<td>开发</td>
+<td data-label="v0.1.4 现状与差距">尚无源码授权清单、补丁校验或共享文件越界拦截流程。</td>
+<td data-label="验收目标">单页任务试图改共享文件时停止。旧摘要和未获准路径拒绝，两条入口同规则。T28、T42</td>
+<td><span>前置 W16、W20、W25</span> <span class="role">开发</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W27</td>
-<td>0.5.2</td>
+<td>0.5.2 <span class="badge">未启动</span></td>
 <td>只在隔离副本中试改、构建并重放场景</td>
-<td>W17、W26</td>
-<td>R18 生成候选。构建失败保留原图，样本不同不允许直接比对，编辑目录保持不变。T29、T43</td>
-<td>开发、设计</td>
+<td data-label="v0.1.4 现状与差距">预览副本目前只读。AI 尚不能针对选中页面生成候选修复、隔离构建或按原场景验证。</td>
+<td data-label="验收目标">R18 生成候选。构建失败保留原图，样本不同不允许直接比对，编辑目录保持不变。T29、T43</td>
+<td><span>前置 W17、W26</span> <span class="role">开发、设计</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W28</td>
-<td>0.5.3</td>
+<td>0.5.3 <span class="badge">未启动</span></td>
 <td>差异确认、指定目录应用、撤销和冲突处理</td>
-<td>W27</td>
-<td>用户确认后才写。并发编辑时停止，撤回不覆盖后续改动，断线重试不重复落盘。T27、T28、T43</td>
-<td>开发、测试</td>
+<td data-label="v0.1.4 现状与差距">当前撤销针对人工审查判断。暂无代码应用、并发冲突保护或源码回退。</td>
+<td data-label="验收目标">用户确认后才写。并发编辑时停止，撤回不覆盖后续改动，断线重试不重复落盘。T27、T28、T43</td>
+<td><span>前置 W27</span> <span class="role">开发、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W29</td>
-<td>0.5.4</td>
+<td>0.5.4 <span class="badge">未启动</span></td>
 <td>多问题关联、跨页复核、修复提交归档</td>
-<td>W21、W28</td>
-<td>只修两处就只标两处待复核。共用组件仍按宿主逐项确认，新提交验收前旧问题不关闭。T08、T24、T29</td>
-<td>产品、测试</td>
+<td data-label="v0.1.4 现状与差距">暂无跨页问题关联、按宿主复核或关联修复提交的记录。</td>
+<td data-label="验收目标">只修两处就只标两处待复核。共用组件仍按宿主逐项确认，新提交验收前旧问题不关闭。T08、T24、T29</td>
+<td><span>前置 W21、W28</span> <span class="role">产品、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W30</td>
-<td class="buffer">修复周</td>
+<td>修复周 <span class="badge">未启动</span></td>
 <td>权限、退出和在途任务专项复测</td>
-<td>W25–29</td>
-<td>撤销授权、换账号、换项目、断网、失败重试各跑一次。越权修改、重复应用或擅自签核均阻断发布</td>
-<td>全员</td>
+<td data-label="v0.1.4 现状与差距">现有登录隔离测试未覆盖未来 AI 任务的撤权、超时、重复领取与回写。</td>
+<td data-label="验收目标">撤销授权、换账号、换项目、断网、失败重试各跑一次。越权修改、重复应用或擅自签核均阻断发布</td>
+<td><span>前置 W25–29</span> <span class="role">全员</span></td>
 </tr>
 </tbody></table>
-</section><section data-phase="6"><h2><span>06</span>试用和发布</h2><table>
+</section><section data-phase="6"><h2 id="phase-6"><span>06</span>试用和发布</h2><table aria-labelledby="phase-6">
 <thead>
 <tr>
-<th>周次</th>
-<th>软件版本</th>
-<th>本版交付</th>
-<th>前置</th>
-<th>验收动作与结果</th>
-<th>试用角色</th>
+<th scope="col">周次</th>
+<th scope="col">版本与进度</th>
+<th scope="col">原计划交付</th>
+<th scope="col">v0.1.4 现状与差距</th>
+<th scope="col">验收目标</th>
+<th scope="col">前置与试用角色</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr data-state="未启动">
 <td>W31</td>
-<td>1.0.0-beta.1</td>
+<td>1.0.0-beta.1 <span class="badge">未启动</span></td>
 <td>首个试用安装包、迁移备份、故障反馈入口</td>
-<td>W30</td>
-<td>干净设备可启动和登录，能导入脱敏样例、升级和恢复。记录首次配置成本</td>
-<td>开发、测试</td>
+<td data-label="v0.1.4 现状与差距">目前用 macOS 开发模式体验。没有签名安装包、迁移备份和反馈入口。</td>
+<td data-label="验收目标">干净设备可启动和登录，能导入脱敏样例、升级和恢复。记录首次配置成本</td>
+<td><span>前置 W30</span> <span class="role">开发、测试</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W32</td>
-<td>1.0.0-beta.2</td>
+<td>1.0.0-beta.2 <span class="badge">未启动</span></td>
 <td>四角色试用、缺陷修复与可用性调整</td>
-<td>W31</td>
-<td>与原站完成同等任务。记录耗时、漏项和误签，关键缺陷检出数不能下降</td>
-<td>全员</td>
+<td data-label="v0.1.4 现状与差距">尚无四角色同任务用时、关键问题检出和误签的对照结果。</td>
+<td data-label="验收目标">与原站完成同等任务。记录耗时、漏项和误签，关键缺陷检出数不能下降</td>
+<td><span>前置 W31</span> <span class="role">全员</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W33</td>
-<td>1.0.0-rc.1</td>
+<td>1.0.0-rc.1 <span class="badge">未启动</span></td>
 <td>冻结功能、全量回归、发布与回退演练</td>
-<td>W32</td>
-<td>T01–T52 按同一候选构建逐项留证。真实账号、真实浏览器及独立副本链路未通过就延后</td>
-<td>测试、开发</td>
+<td data-label="v0.1.4 现状与差距">当前有分项自动化测试。尚未在同一候选构建完成 52 项验收及回退演练。</td>
+<td data-label="验收目标">T01–T52 按同一候选构建逐项留证。真实账号、真实浏览器及独立副本链路未通过就延后</td>
+<td><span>前置 W32</span> <span class="role">测试、开发</span></td>
 </tr>
-<tr>
+<tr data-state="未启动">
 <td>W34</td>
-<td>1.0.0</td>
+<td>1.0.0 <span class="badge">未启动</span></td>
 <td>发布候选签收、安装说明、已知限制与版本说明</td>
-<td>W33</td>
-<td>核对安装包、兼容范围、备份恢复和阻断问题。通过后再由维护者决定发布</td>
-<td>产品、开发</td>
+<td data-label="v0.1.4 现状与差距">尚未发布。待核对安装与恢复、兼容范围、已知限制和发布决定。</td>
+<td data-label="验收目标">核对安装包、兼容范围、备份恢复和阻断问题。通过后再由维护者决定发布</td>
+<td><span>前置 W33</span> <span class="role">产品、开发</span></td>
 </tr>
 </tbody></table>
-</section><footer><h2>如何按周调整</h2>
+</section><footer><h2>试点衡量方式</h2>
+<p>试点目标尚待实测。重复走查找到目标的时间中位数至少缩短 50%，第三轮累计人时低于原流程，关键问题检出数不下降。关键入口无静默遗漏，换版必查变化零漏报。20 次保存至少 19 次恢复原场景，组件重复展开减少至少 30% 且不漏掉宿主问题。已录制样本一次重放成功率至少 90%，误签、版本误改和隐私误传均为零。</p>
+<h2>如何按周调整</h2>
 <ol>
 <li><strong>只合入可回归的增量。</strong> 每周先选一条用户路径，固定样本和版本 SHA。验收包含正常、失败与返回三条路径，记录构建号、结果和证据。新增入口不可破坏上一版的核心操作。</li>
 <li><strong>本周做不完就拆小。</strong> 原型、模拟和实测分列。未验收功能默认关闭，继续使用上一版。有数据丢失、越权、误签或真实写入风险时暂停下一版。必要时先出补丁版，后续版本顺延。</li>
 <li><strong>先验证外部条件。</strong> W01 用测试账号验证本地开源应用的真实登录、身份与套餐授权分离，另用合成样本验证 MCP 宿主和推理能力。身份登录受阻时可继续开发隔离模块，不能用游客模式代替。只有推理受限时，保留已登录用户的人工审查。</li>
 <li><strong>按证据缩小范围。</strong> W06 用首次交付速度重排后续周次。若两版连续延期，优先缩小自动扫描的框架范围、附加组件变体和多问题批量操作。不得删减身份验证、数据隔离、异常恢复与人工签核。若影响已确认的 1.0 范围，先记录影响和新的验收时间。</li>
 </ol>
-<p><strong>后续候选</strong>　Gemini、Claude Code 等接入在 1.0 后单独验证身份协议、用量、授权与本机能力。当前不展示这些入口。团队服务器、集中数据库和移动端原生审查也不占本期工期。</p>
+<p><strong>后续候选</strong>　1.0 聚焦单机网页审查。Gemini、Claude Code 等接入留到 1.0 后分别评估。团队服务器、集中数据库、原生移动应用和小程序审查均未计入本期工期。</p>
 </footer></main>
 <script>
-const form=document.querySelector('form'),phase=form.querySelector('#phase'),role=form.querySelector('#role'),search=form.querySelector('input')
+const form=document.querySelector('form'),phase=form.querySelector('#phase'),progress=form.querySelector('#state'),role=form.querySelector('#role'),search=form.querySelector('input')
 function filterRows(){
- const query=search.value.trim().toLowerCase()
+ const query=search.value.trim().toLowerCase().replace(/^v(?=\d+\.)/, '')
  let matched=0
  for(const phaseSection of document.querySelectorAll('section')){
   let n=0
   for(const row of phaseSection.querySelectorAll('tbody tr')){
-   const audience=row.cells[5].textContent
-   row.hidden=Boolean((phase.value&&phase.value!==phaseSection.dataset.phase)||(role.value&&audience!=='全员'&&!audience.includes(role.value))||!row.textContent.toLowerCase().includes(query))
+   const audience=row.querySelector('.role').textContent
+   row.hidden=Boolean((phase.value&&phase.value!==phaseSection.dataset.phase)||(progress.value&&row.dataset.state!==progress.value)||(role.value&&audience!=='全员'&&!audience.includes(role.value))||!row.textContent.toLowerCase().includes(query))
    if(!row.hidden)n++
   }
   phaseSection.hidden=!n
@@ -435,7 +558,7 @@ function filterRows(){
 }
 form.oninput=filterRows
 form.onsubmit=e=>e.preventDefault()
-form.onreset=e=>{e.preventDefault();phase.value='';role.value='';search.value='';filterRows()}
+form.onreset=e=>{e.preventDefault();phase.value='';progress.value='';role.value='';search.value='';filterRows()}
 for(const b of document.querySelectorAll('[data-i]'))b.onclick=()=>{phase.value=b.dataset.i===phase.value?'':b.dataset.i;filterRows()}
 filterRows()
 </script></body></html>
