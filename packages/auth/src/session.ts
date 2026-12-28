@@ -1,97 +1,302 @@
+import { randomUUID } from 'node:crypto'
 import type { AuthState, SignInIssue } from '@viewpass/shared'
 import { AuthError } from './errors'
-import type { Authenticate, Registration } from './openai'
+import {
+  partition,
+  restoreIdentity,
+  type Credentials,
+  type Registration,
+  type VerifiedIdentity,
+} from './identity'
+import type { IdentityProvider } from './openai'
+
+interface Accounts {
+  profiles: Registration[]
+  recent: number | null
+}
 
 export interface RegistrationStore {
-  hasRegistration(): boolean
   hostId(): string
-  load(): Promise<Registration>
-  save(registration: Registration, signal: AbortSignal): Promise<void>
+  load(): Promise<Accounts>
+  read(account: Registration): Promise<Credentials | undefined>
+  save(accounts: Accounts, identity: VerifiedIdentity, canCommit: () => boolean): Promise<boolean>
+  disableResume(): void
+  clear(account: Registration): void
 }
 
 const loginWindow = 10 * 60 * 1000
 
+interface Active {
+  id: string
+  identity: VerifiedIdentity
+  persistent: boolean
+  owner: AbortController
+  access: AbortController
+  revocable: VerifiedIdentity
+  refreshing: boolean
+  refreshAt: number
+}
+
 export class AuthSession {
-  private snapshot: AuthState
+  private snapshot: AuthState = { status: 'restoring' }
+  private accounts: Accounts = { profiles: [], recent: null }
   private pending?: AbortController
+  private active?: Active
   private timer?: ReturnType<typeof setTimeout>
   private deadline = 0
+  private closed = false
+  private writable = true
 
   constructor(
     private readonly store: RegistrationStore,
-    private readonly authenticate: Authenticate,
+    private readonly provider: IdentityProvider,
     private readonly publish: (state: AuthState) => void,
-  ) {
-    this.snapshot = { status: 'signed-out', hasRegistration: store.hasRegistration() }
-  }
+  ) {}
 
-  getState(): AuthState {
-    if (this.snapshot.status !== 'signed-out' && Date.now() >= this.deadline) {
-      this.lock(this.snapshot.status === 'pending' ? 'timeout' : 'expired')
-    }
-    return this.snapshot
-  }
-
-  private update(state: AuthState, deadline = 0) {
-    clearTimeout(this.timer)
+  private update(state: AuthState) {
+    if (this.closed) return
     this.snapshot = state
-    this.deadline = deadline
-    if (deadline) this.scheduleCheck()
     this.publish(state)
   }
 
-  private scheduleCheck() {
-    this.timer = setTimeout(
-      () => {
-        if (this.getState().status !== 'signed-out') this.scheduleCheck()
-      },
-      Math.min(2_147_483_647, Math.max(0, this.deadline - Date.now())),
-    )
+  private detach() {
+    clearTimeout(this.timer)
+    this.pending?.abort()
+    this.pending = undefined
+    this.active?.access.abort()
+    this.active?.owner.abort()
+    this.active = undefined
   }
 
   private lock(issue?: SignInIssue) {
-    this.pending?.abort()
-    this.pending = undefined
-    this.update({ status: 'signed-out', hasRegistration: this.store.hasRegistration(), issue })
+    this.detach()
+    this.update({
+      status: 'signed-out',
+      accounts: this.accounts.profiles.length,
+      recent: this.accounts.recent,
+      issue,
+    })
+  }
+
+  // 关闭窗口只结束本进程的授权，显式退出才清理并撤销刷新凭据。
+  close() {
+    this.closed = true
+    this.detach()
+  }
+
+  async start() {
+    if (this.closed || this.pending || this.active || this.snapshot.status !== 'restoring') return
+    const controller = (this.pending = new AbortController())
+    let account: Registration | undefined
+    try {
+      this.accounts = await this.store.load()
+      if (controller.signal.aborted) return
+      const { profiles, recent } = this.accounts
+      account = recent === null ? undefined : profiles[recent]
+      if (!account) return this.lock()
+      const saved = await this.store.read(account)
+      if (controller.signal.aborted) return
+      if (!saved) return this.lock()
+      if (partition(saved) !== partition(account)) throw new AuthError('identity')
+      const identity = await restoreIdentity(saved)
+      if (controller.signal.aborted) return
+      this.activate(identity, true, controller)
+    } catch (error) {
+      if (controller.signal.aborted) return
+      // 无法解密索引时保留原注册关系，避免临时登录覆盖其他账号。
+      this.writable = !!account
+      this.lock(this.forget(account) ?? (error instanceof AuthError ? error.issue : 'storage'))
+    }
+  }
+
+  getState(): AuthState {
+    if (this.snapshot.status === 'pending' && Date.now() >= this.deadline) this.lock('timeout')
+    if (this.active) this.check(this.active)
+    return this.snapshot
+  }
+
+  // 所有需要访问本机数据的操作按本次会话重新取分区，禁止界面传入路径或身份。
+  requireAccount(sessionId: string) {
+    const state = this.getState()
+    if (!this.active || state.status !== 'signed-in' || state.sessionId !== sessionId)
+      throw new AuthError('expired')
+    return { partition: partition(this.active.identity), signal: this.active.access.signal }
   }
 
   cancel() {
-    if (this.pending) this.lock('cancelled')
+    if (this.snapshot.status === 'pending') this.lock('cancelled')
   }
 
-  signOut() {
-    this.lock()
-  }
-
-  async signIn(newAccount = false) {
-    if (this.getState().status !== 'signed-out') return
-    const attempt = new AbortController()
-    this.pending = attempt
-    this.update({ status: 'pending' }, Date.now() + loginWindow)
-    // 每次异步返回后核对尝试和时限，包含电脑休眠后计时器尚未触发的情形。
-    const active = () => this.pending === attempt && this.getState().status === 'pending'
+  private forget(account?: Registration): SignInIssue | undefined {
+    let issue: SignInIssue | undefined
     try {
-      const hostId = this.store.hostId()
-      const registration =
-        !newAccount && this.store.hasRegistration() ? await this.store.load() : undefined
-      if (!active()) return
-      const identity = await this.authenticate({
-        hostId,
+      this.store.disableResume()
+    } catch {
+      issue = 'cleanup'
+    }
+    try {
+      if (account) this.store.clear(account)
+    } catch {
+      issue = 'cleanup'
+    }
+    return issue
+  }
+
+  async signOut(sessionId: string) {
+    const active = this.active
+    if (!active || active.id !== sessionId || this.closed) return
+    this.detach()
+    this.update({ status: 'signing-out' })
+    const issue = this.forget(active.identity)
+    const revoked = await this.provider.revoke(active.revocable).catch(() => false)
+    this.lock(issue ?? (revoked ? undefined : 'revocation'))
+  }
+
+  async signIn(account: number | null) {
+    if (this.closed || this.getState().status !== 'signed-out') return
+    const registration = account === null ? undefined : this.accounts.profiles[account]
+    if (account !== null && !registration) return
+    // 即使这次只能建立内存会话，下次启动也不能自动恢复到上一个账号。
+    if (this.forget()) return this.lock('cleanup')
+    const attempt = (this.pending = new AbortController())
+    this.deadline = Date.now() + loginWindow
+    this.timer = setTimeout(() => this.lock('timeout'), loginWindow)
+    this.update({ status: 'pending' })
+    const current = () => this.pending === attempt && this.getState().status === 'pending'
+    try {
+      const identity = await this.provider.login({
+        hostId: this.store.hostId(),
         registration,
         signal: attempt.signal,
       })
-      if (!active()) return
+      if (!current()) return
       if (identity.expiresAt <= Date.now()) throw new AuthError('expired')
-      if (!registration) {
-        const { clientId, subject } = identity
-        await this.store.save({ clientId, subject }, attempt.signal)
-      }
-      if (!active()) return
-      if (identity.expiresAt <= Date.now()) throw new AuthError('expired')
-      this.pending = undefined
-      this.update({ status: 'signed-in', displayName: identity.displayName }, identity.expiresAt)
+      const profiles = [...this.accounts.profiles]
+      const { clientId, subject } = identity
+      let recent = profiles.findIndex((p) => p.clientId === clientId)
+      if (recent < 0) recent = profiles.push({ clientId, subject }) - 1
+      if (profiles[recent]?.subject !== subject || (registration && recent !== account))
+        throw new AuthError('identity')
+      const accounts = { profiles, recent }
+      const persistent =
+        this.writable &&
+        (await this.store.save(accounts, identity, current).catch(() => {
+          throw new AuthError('storage')
+        }))
+      if (attempt.signal.aborted || (!persistent && !current())) return
+      this.accounts = accounts
+      this.activate(identity, persistent, attempt)
     } catch (error) {
-      if (active()) this.lock(error instanceof AuthError ? error.issue : 'unknown')
+      if (current()) this.lock(error instanceof AuthError ? error.issue : 'unknown')
     }
+  }
+
+  private activate(identity: VerifiedIdentity, persistent: boolean, owner: AbortController) {
+    clearTimeout(this.timer)
+    this.pending = undefined
+    const active: Active = {
+      identity,
+      persistent,
+      owner,
+      access: new AbortController(),
+      revocable: identity,
+      id: randomUUID(),
+      refreshing: false,
+      refreshAt: this.refreshTime(identity),
+    }
+    this.active = active
+    this.check(active)
+  }
+
+  private refreshTime(identity: VerifiedIdentity) {
+    if (!identity.refreshToken) return Infinity
+    const lifetime = identity.expiresAt - identity.verifiedAt
+    return Math.max(
+      identity.refreshAfter ?? 0,
+      identity.expiresAt - Math.min(60_000, lifetime / 10),
+    )
+  }
+
+  private check(active: Active) {
+    if (this.active !== active) return
+    clearTimeout(this.timer)
+    const { identity } = active
+    const now = Date.now()
+    const valid = identity.expiresAt > now
+    if (!valid) {
+      active.access.abort()
+      if (!active.refreshing && now < active.refreshAt) return this.lock('expired')
+      if (this.snapshot.status !== 'restoring') this.update({ status: 'restoring' })
+    } else {
+      if (active.access.signal.aborted) {
+        active.access = new AbortController()
+        active.id = randomUUID()
+      }
+      if (
+        this.snapshot.status !== 'signed-in' ||
+        this.snapshot.sessionId !== active.id ||
+        this.snapshot.displayName !== identity.displayName ||
+        this.snapshot.expiresAt !== identity.expiresAt ||
+        this.snapshot.planGranted !== identity.planGranted ||
+        this.snapshot.persistent !== active.persistent
+      ) {
+        this.update({
+          status: 'signed-in',
+          sessionId: active.id,
+          account: this.accounts.recent!,
+          displayName: identity.displayName,
+          planGranted: identity.planGranted,
+          persistent: active.persistent,
+          expiresAt: identity.expiresAt,
+        })
+      }
+      const wakeAt = Math.min(identity.expiresAt, active.refreshing ? Infinity : active.refreshAt)
+      this.timer = setTimeout(
+        () => this.check(active),
+        Math.min(2_147_483_647, Math.max(1, wakeAt - now)),
+      )
+    }
+    if (!active.refreshing && now >= active.refreshAt) void this.renew(active)
+  }
+
+  private async renew(active: Active) {
+    active.refreshing = true
+    const previous = active.identity
+    const signal = active.owner.signal
+    const persist = async (next: VerifiedIdentity) => {
+      signal.throwIfAborted()
+      if (partition(next) !== partition(previous)) throw new AuthError('identity')
+      active.revocable = next
+      if (active.persistent) {
+        const ok = await this.store
+          .save(this.accounts, next, () => !signal.aborted)
+          .catch(() => false)
+        signal.throwIfAborted()
+        if (!ok) throw new AuthError('storage')
+      }
+      if (active.identity.expiresAt <= Date.now()) active.access.abort()
+      active.identity = next
+    }
+    try {
+      const next = await this.provider.renew(previous, signal, persist)
+      if (signal.aborted) return
+      if (next !== active.identity) await persist(next)
+      if (signal.aborted) return
+      // 仅轮换 API 凭据不能延长已验证身份，更不能陷入续期循环。
+      active.refreshAt =
+        next.expiresAt > previous.expiresAt
+          ? Math.max(Date.now() + 1000, this.refreshTime(next))
+          : Infinity
+    } catch (error) {
+      if (signal.aborted) return
+      const issue = error instanceof AuthError ? error.issue : 'network'
+      if (issue !== 'network') {
+        return this.lock(this.forget(previous) ?? issue)
+      }
+      if (previous.expiresAt <= Date.now()) return this.lock('network')
+      active.refreshAt = previous.expiresAt
+    }
+    active.refreshing = false
+    this.check(active)
   }
 }

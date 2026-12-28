@@ -10,9 +10,14 @@ import {
   shell,
   type IpcMainInvokeEvent,
 } from 'electron'
-import { AuthSession, createChatGPTLogin } from '@viewpass/auth'
+import { AuthSession, chatGPTProvider } from '@viewpass/auth'
 import { channels } from '@viewpass/shared'
 import { registrationStore } from './registration'
+
+// 自动化测试保留真实渲染和 IPC，全程不展示原生窗口或切换前台应用。
+const backgroundTest = !app.isPackaged && process.env.VIEWPASS_TEST_BACKGROUND === '1'
+const startHidden = process.platform === 'darwin' && app.commandLine.hasSwitch('start-hidden')
+if (backgroundTest && process.platform === 'darwin') app.setActivationPolicy('accessory')
 
 function rendererURL() {
   const dev = import.meta.env.DEV && !app.isPackaged && process.env.ELECTRON_RENDERER_URL
@@ -28,7 +33,7 @@ function rendererURL() {
 function launch() {
   const entry = rendererURL()
   const icon = nativeImage.createFromPath(join(app.getAppPath(), 'resources/viewpass.png'))
-  if (!icon.isEmpty()) app.dock?.setIcon(icon)
+  if (!backgroundTest && !icon.isEmpty()) app.dock?.setIcon(icon)
   const win = new BrowserWindow({
     title: 'ViewPass',
     icon,
@@ -38,7 +43,10 @@ function launch() {
     minHeight: 590,
     backgroundColor: '#ffffff',
     show: false,
+    focusable: !backgroundTest,
+    skipTaskbar: backgroundTest,
     webPreferences: {
+      backgroundThrottling: !backgroundTest,
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       sandbox: true,
       contextIsolation: true,
@@ -53,17 +61,20 @@ function launch() {
   web.session.setPermissionCheckHandler(() => false)
   web.session.setPermissionRequestHandler((_sender, _permission, answer) => answer(false))
 
-  const login = createChatGPTLogin(
+  const login = chatGPTProvider(
     (url) => shell.openExternal(url),
     (url, init) => net.fetch(url instanceof URL ? url.href : url, init),
   )
+  let waitingForBrowser = false
   const auth = new AuthSession(
     registrationStore(join(app.getPath('userData'), 'auth')),
     login,
     (state) => {
       if (web.isDestroyed()) return
       web.send(channels.change, state)
-      if (state.status === 'signed-in') {
+      const focus = waitingForBrowser && state.status === 'signed-in'
+      waitingForBrowser = state.status === 'pending'
+      if (focus && !backgroundTest) {
         if (win.isMinimized()) win.restore()
         win.show()
         win.focus()
@@ -84,36 +95,57 @@ function launch() {
     trusted(event)
     return auth.getState()
   })
-  ipcMain.handle(channels.signIn, (event, newAccount: unknown, confirmed: unknown) => {
+  ipcMain.handle(channels.signIn, (event, account: unknown, confirmed: unknown) => {
     trusted(event)
-    if (typeof newAccount !== 'boolean' || confirmed !== true) throw new Error('无效的登录请求')
-    void auth.signIn(newAccount)
+    if (
+      (account !== null &&
+        (typeof account !== 'number' || !Number.isSafeInteger(account) || account < 0)) ||
+      confirmed !== true
+    )
+      throw new Error('无效的登录请求')
+    void auth.signIn(account)
   })
   ipcMain.handle(channels.cancel, (event) => {
     trusted(event)
     auth.cancel()
   })
-  ipcMain.handle(channels.signOut, (event) => {
+  ipcMain.handle(channels.signOut, (event, sessionId: unknown) => {
     trusted(event)
-    auth.signOut()
+    if (typeof sessionId !== 'string') throw new Error('无效的退出请求')
+    void auth.signOut(sessionId)
   })
 
   powerMonitor.on('resume', () => auth.getState())
   win.on('focus', () => auth.getState())
-  win.once('ready-to-show', () => win.show())
+  if (!backgroundTest) {
+    win.once('ready-to-show', () => {
+      if (!startHidden) win.show()
+      // 后台启动时等用户点击 Dock 图标才显示窗口。
+      if (process.platform === 'darwin') app.on('activate', () => win.show())
+    })
+    if (startHidden && !app.isPackaged) {
+      win.on('page-title-updated', (_event, title) => {
+        if (title === 'ViewPass · 工作台' || title === 'ViewPass · 登录')
+          console.info(title, win.isVisible() ? '已显示' : '已在后台加载')
+      })
+    }
+  }
   win.on('closed', () => {
-    auth.signOut()
+    auth.close()
     app.quit()
   })
   void win.loadURL(entry)
+  void auth.start()
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
+    if (backgroundTest) return
     const [win] = BrowserWindow.getAllWindows()
     if (win?.isMinimized()) win.restore()
+    if (win && !win.isVisible()) win.show()
     win?.focus()
   })
   void app.whenReady().then(launch)

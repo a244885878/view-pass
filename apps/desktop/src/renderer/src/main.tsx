@@ -1,6 +1,6 @@
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Button, ConfigProvider, Modal, Spin } from 'antd'
+import { Button, ConfigProvider, Modal, Spin, Select, Popover } from 'antd'
 import {
   ArrowUpRight,
   ChevronDown,
@@ -11,7 +11,7 @@ import {
   LogOut,
   ShieldCheck,
 } from 'lucide-react'
-import type { AuthState, SignInIssue } from '@viewpass/shared'
+import type { AuthState, SignInIssue, SignedIn } from '@viewpass/shared'
 import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
 import logo from '../../../resources/viewpass.svg'
@@ -29,7 +29,10 @@ const messages: Record<SignInIssue, string> = {
   exchange: '未能完成授权，请在浏览器中重新登录。',
   identity: '身份验证未通过，请核对账号和工作区后重试。',
   storage: '无法读取或保存注册信息。请检查系统钥匙串和应用目录权限后重试。',
+  cleanup:
+    '当前窗口已锁定，本机凭据可能未清除，重启后可能恢复登录。请检查应用目录权限并在 ChatGPT 设置中断开连接。',
   expired: '登录已过期，请重新验证身份。',
+  revocation: '已在本机退出，未能确认远端撤销。可前往 ChatGPT 设置断开应用连接。',
   unknown: '登录未完成，请重试。',
 }
 
@@ -42,12 +45,13 @@ function Brand() {
   )
 }
 
-function SignIn({ issue, hasRegistration }: Extract<AuthState, { status: 'signed-out' }>) {
-  const [newAccount, chooseAccount] = useState<boolean | null>(null)
+function SignIn({ issue, accounts, recent }: Extract<AuthState, { status: 'signed-out' }>) {
+  const [account, selectAccount] = useState(recent)
+  const [target, chooseAccount] = useState<number | null | undefined>()
   function proceed() {
-    if (newAccount === null) return
-    chooseAccount(null)
-    void signIn(newAccount)
+    if (target === undefined) return
+    chooseAccount(undefined)
+    void signIn(target)
   }
   return (
     <>
@@ -59,19 +63,32 @@ function SignIn({ issue, hasRegistration }: Extract<AuthState, { status: 'signed
           {messages[issue]}
         </div>
       )}
-      <Button className="signIn" block type="primary" onClick={() => chooseAccount(false)}>
+      {accounts > 1 && (
+        <Select
+          virtual={false}
+          aria-label="选择本机账号"
+          className="accountSelect"
+          value={account}
+          onChange={selectAccount}
+          options={Array.from({ length: accounts }, (_, i) => ({
+            value: i,
+            label: '本机账号 ' + (i + 1) + (recent === i ? ' · 最近使用' : ''),
+          }))}
+        />
+      )}
+      <Button className="signIn" block type="primary" onClick={() => chooseAccount(account)}>
         使用 ChatGPT 登录 <ArrowUpRight size={18} />
       </Button>
-      {hasRegistration && (
-        <Button className="switch" block type="link" onClick={() => chooseAccount(true)}>
+      {accounts > 0 && (
+        <Button className="switch" block type="link" onClick={() => chooseAccount(null)}>
           使用其他账号或工作区
         </Button>
       )}
       <Modal
-        open={newAccount !== null}
+        open={target !== undefined}
         title="使用 ChatGPT 登录 ViewPass"
         centered
-        onCancel={() => chooseAccount(null)}
+        onCancel={() => chooseAccount(undefined)}
         onOk={proceed}
         okText="前往浏览器"
         cancelText="取消"
@@ -80,11 +97,13 @@ function SignIn({ issue, hasRegistration }: Extract<AuthState, { status: 'signed
           ViewPass 通过开源应用注册流程请求身份、离线访问和 ChatGPT
           套餐使用权限。请在系统浏览器中核对并决定是否授权。
         </p>
-        <p className="consentNote">本版只验证身份，不保存令牌，也不会调用 AI 或消耗套餐额度。</p>
+        <p className="consentNote">
+          会话凭据将由系统加密保存在本机，供下次打开时恢复。只要身份有效，即使没有套餐授权也能进入工作台。
+        </p>
       </Modal>
       <p className="entryNote">
         <ShieldCheck size={17} />
-        本次仅验证身份，不会上传项目代码或截图。
+        登录不会上传项目代码或截图，也不会调用 AI。
       </p>
       <details>
         <summary>
@@ -112,16 +131,38 @@ function Waiting() {
   )
 }
 
-function Workbench({ name }: { name: string }) {
+function Workbench({ session }: { session: SignedIn }) {
   const [confirm, setConfirm] = useState(false)
   return (
     <main className="workbench">
       <title>ViewPass · 工作台</title>
       <header>
         <Brand />
-        <span className="account" title={name}>
-          {name}
-        </span>
+        <Popover
+          placement="bottomRight"
+          trigger="click"
+          content={
+            <div className="accountDetails">
+              <strong>{session.displayName}</strong>
+              <p>本机账号 {session.account + 1} · 已验证身份</p>
+              <p>{session.planGranted ? '已授权使用 ChatGPT 套餐' : '未授权使用套餐'}</p>
+              <p className="accountNote">本版仅供人工审查，不会调用 AI。</p>
+              <p className="accountNote">
+                {session.persistent
+                  ? '已加密保存会话，可在下次启动时恢复。'
+                  : '系统加密存储不可用，关闭后需重新登录。'}
+              </p>
+            </div>
+          }
+        >
+          <button className="account" aria-label="ChatGPT 账号与授权">
+            <span className="accountName">{session.displayName}</span>
+            <span className="accountStatus">
+              {session.planGranted ? '套餐已授权' : '未授权套餐'}
+            </span>
+            <ChevronDown size={15} />
+          </button>
+        </Popover>
         <Button icon={<LogOut size={16} />} onClick={() => setConfirm(true)}>
           退出登录
         </Button>
@@ -139,10 +180,10 @@ function Workbench({ name }: { name: string }) {
         title="退出 ViewPass？"
         okText="退出登录"
         cancelText="取消"
-        onOk={signOut}
+        onOk={() => signOut(session.sessionId)}
         onCancel={() => setConfirm(false)}
       >
-        退出后，需要重新登录才能进入工作台。
+        退出会清除本机登录凭据。下次可重新登录此账号，或选择其他账号和工作区。
       </Modal>
     </main>
   )
@@ -150,14 +191,21 @@ function Workbench({ name }: { name: string }) {
 
 function App() {
   const view = useSession((state) => state.view)
-  if (view.status === 'signed-in') return <Workbench name={view.displayName} />
+  if (view.status === 'signed-in') return <Workbench key={view.sessionId} session={view} />
   return (
     <main className="login">
       <title>ViewPass · 登录</title>
       <section className="authSide" aria-label="登录">
         <Brand />
         <div className="loginForm" aria-live="polite">
-          {view.status === 'loading' && <Spin aria-label="正在检查登录状态" />}
+          {(view.status === 'loading' ||
+            view.status === 'restoring' ||
+            view.status === 'signing-out') && (
+            <div role="status" className="checking">
+              <Spin />
+              {view.status === 'signing-out' ? '正在退出登录…' : '正在验证本机会话…'}
+            </div>
+          )}
           {view.status === 'signed-out' && <SignIn {...view} />}
           {view.status === 'pending' && <Waiting />}
           {view.status === 'disconnected' && (
@@ -168,7 +216,7 @@ function App() {
             </>
           )}
         </div>
-        <p className="version">ViewPass 0.1.0 · 使用系统浏览器登录</p>
+        <p className="version">ViewPass 0.1.1 · 使用系统浏览器登录</p>
       </section>
       <Showcase />
     </main>

@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose'
 import { describe, expect, it, vi } from 'vitest'
-import { createChatGPTLogin, type Registration } from './openai'
+import { createChatGPTLogin, chatGPTProvider } from './openai'
+import { restoreIdentity, type Registration } from './identity'
 
 const hostId = 'urn:uuid:' + randomUUID()
 const saved = { clientId: 'oaiapp_test', subject: 'user-test' }
@@ -80,7 +81,7 @@ describe('ChatGPT 桌面登录', () => {
     const response = await fetch(callback)
     expect(response.status).toBe(200)
     expect(await response.text()).not.toContain('one-use')
-    expect(await result).toEqual({
+    expect(await result).toMatchObject({
       ...saved,
       displayName: '测试账号',
       expiresAt: expect.any(Number),
@@ -170,4 +171,113 @@ describe('ChatGPT 桌面登录', () => {
       issue: 'browser',
     })
   })
+})
+
+it('T37 已验证身份可在没有套餐范围时离线恢复，但凭据错配时拒绝', async () => {
+  const { callback, result } = await begin()
+  await fetch(callback)
+  const active = await result
+  expect(active.planGranted).toBe(false)
+  expect(await restoreIdentity(active)).toMatchObject({ ...saved, planGranted: false })
+  await expect(restoreIdentity({ ...active, subject: 'not-the-user' })).rejects.toMatchObject({
+    issue: 'identity',
+  })
+  await expect(restoreIdentity({ ...active, clientId: 'other' })).rejects.toMatchObject({
+    issue: 'identity',
+  })
+})
+
+it('续期轮换刷新凭据并按实际范围更新套餐，退出撤销最新凭据', async () => {
+  const { callback, result } = await begin()
+  await fetch(callback)
+  const identity = { ...(await result), refreshToken: 'old', planGranted: true }
+  const call = vi.fn<typeof fetch>(async () =>
+    Response.json({ scope: 'openid email', refresh_token: 'new' }),
+  )
+  const provider = chatGPTProvider(async () => {}, call)
+  const checkpoint = vi.fn(async () => {})
+  const next = await provider.renew(identity, new AbortController().signal, checkpoint)
+  expect(Object.fromEntries(call.mock.calls[0]![1]!.body as URLSearchParams)).toEqual({
+    resource: 'https://api.openai.com/v1',
+    client_id: saved.clientId,
+    grant_type: 'refresh_token',
+    refresh_token: 'old',
+  })
+  expect(checkpoint).toHaveBeenCalledWith(next)
+  expect(next).toMatchObject({
+    refreshToken: 'new',
+    expiresAt: identity.expiresAt,
+    planGranted: false,
+  })
+  expect(await provider.revoke(next)).toBe(true)
+  expect(call.mock.calls[1]![0]).toBe(issuer + '/api/accounts/oauth/revoke')
+  expect(Object.fromEntries(call.mock.calls[1]![1]!.body as URLSearchParams)).toEqual({
+    token: 'new',
+    token_type_hint: 'refresh_token',
+    client_id: saved.clientId,
+  })
+})
+
+it.each(['token', 'jwks'])('T52 续期读取 %s 响应中途断网与身份无效分开处理', async (step) => {
+  const { callback, result } = await begin()
+  await fetch(callback)
+  const active = { ...(await result), refreshToken: 'original' }
+  const transport = vi.fn<typeof fetch>()
+  if (step === 'jwks') {
+    transport.mockResolvedValueOnce(
+      Response.json({
+        refresh_token: 'next',
+        id_token: active.idToken,
+      }),
+    )
+  }
+  transport.mockResolvedValueOnce(
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.error(new TypeError('interrupted'))
+        },
+      }),
+    ),
+  )
+  const renewal = chatGPTProvider(async () => {}, transport).renew(
+    active,
+    new AbortController().signal,
+    async () => {},
+  )
+  await expect(renewal).rejects.toMatchObject({ issue: 'network' })
+})
+
+it.each([429, 503, 200, 403])('续期验签 HTTP %s 前不扩大套餐授权', async (status) => {
+  const { callback, result } = await begin()
+  await fetch(callback)
+  const active = { ...(await result), refreshToken: 'original' }
+  const transport = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json({
+        scope: 'openid chatgpt.tokens.use.direct',
+        refresh_token: 'rotated',
+        id_token: active.idToken,
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ keys: [jwk] }, { status }))
+  const checkpoint = vi.fn(async () => {})
+  const renewal = chatGPTProvider(async () => {}, transport).renew(
+    active,
+    new AbortController().signal,
+    checkpoint,
+  )
+  if (status === 200) {
+    await expect(renewal).resolves.toMatchObject({ planGranted: true, refreshToken: 'rotated' })
+  } else {
+    await expect(renewal).rejects.toMatchObject({ issue: status === 403 ? 'identity' : 'network' })
+  }
+  expect(checkpoint).toHaveBeenCalledWith(
+    expect.objectContaining({
+      planGranted: false,
+      refreshToken: 'rotated',
+      expiresAt: active.expiresAt,
+    }),
+  )
 })

@@ -1,21 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose'
+import { setTimeout as delay } from 'node:timers/promises'
+import { issuer, verifyIdentity, type Registration, type VerifiedIdentity } from './identity'
 import { AuthError } from './errors'
 import { receiveCallback } from './loopback'
 
-const issuer = 'https://auth.openai.com'
 const resource = 'https://api.openai.com/v1'
 const dynamicClient = 'dynamic_agent_client'
-
-export interface Registration {
-  clientId: string
-  subject: string
-}
-
-export interface VerifiedIdentity extends Registration {
-  displayName: string
-  expiresAt: number
-}
 
 export interface Attempt {
   hostId: string
@@ -78,77 +68,145 @@ export function createChatGPTLogin(
     signal.throwIfAborted()
     const { clientId, code } = getClient(params, registration)
 
-    const response = await request(issuer + '/api/accounts/oauth/token', {
-      method: 'POST',
-      redirect: 'error',
-      credentials: 'omit',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        client_id: clientId,
-        code,
-        code_verifier: verifier,
-        redirect_uri: redirectUri,
-        resource,
-      }),
-    }).catch(() => {
-      throw new AuthError('network')
+    const data = await tokenRequest(request, signal, {
+      grant_type: 'authorization_code',
+      client_id: clientId,
+      code,
+      code_verifier: verifier,
+      redirect_uri: redirectUri,
+      resource,
     })
-    if (!response.ok) throw new AuthError('exchange')
-    const tokens: unknown = await response.json().catch(() => null)
-    if (
-      !tokens ||
-      typeof tokens !== 'object' ||
-      !('id_token' in tokens) ||
-      typeof tokens.id_token !== 'string'
-    ) {
-      throw new AuthError('exchange')
-    }
+    if (typeof data.id_token !== 'string') throw new AuthError('exchange')
+    const identity = await verifyIdentity(
+      data.id_token,
+      clientId,
+      { nonce, subject: registration?.subject },
+      { request, signal },
+    )
+    return { ...identity, ...grant(data) }
+  }
+}
 
-    signal.throwIfAborted()
-    const keys = createRemoteJWKSet(new URL('/.well-known/jwks.json', issuer), {
-      [customFetch]: (url, options) =>
-        request(url, {
-          ...options,
+const terminalErrors = new Set([
+  'invalid_grant',
+  'invalid_refresh_token',
+  'token_expired',
+  'refresh_token_expired',
+  'refresh_token_invalidated',
+  'refresh_token_reused',
+])
+
+type ResponseData = Record<string, unknown>
+
+async function tokenRequest(
+  request: typeof fetch,
+  signal: AbortSignal,
+  body: Record<string, string>,
+): Promise<ResponseData> {
+  const response = await request(issuer + '/api/accounts/oauth/token', {
+    method: 'POST',
+    redirect: 'error',
+    credentials: 'omit',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(body),
+  }).catch(() => {
+    throw new AuthError('network')
+  })
+  if (response.status >= 500 || response.status === 429) throw new AuthError('network')
+  const data: ResponseData | null = await response.json().catch((error: unknown) => {
+    throw new AuthError(error instanceof SyntaxError ? 'exchange' : 'network')
+  })
+  signal.throwIfAborted()
+  if (!response.ok || !data || typeof data !== 'object' || data.error) {
+    const error = typeof data?.error === 'string' ? data.error : ''
+    if (error === 'invalid_client') throw new AuthError('client')
+    if (body.grant_type === 'refresh_token' && terminalErrors.has(error))
+      throw new AuthError('expired')
+    throw new AuthError('exchange')
+  }
+  return data
+}
+
+function grant(data: ResponseData, previous?: VerifiedIdentity) {
+  const scope = data.scope
+  return {
+    planGranted:
+      scope === undefined
+        ? (previous?.planGranted ?? false)
+        : typeof scope === 'string' && scope.split(/\s+/).includes('chatgpt.tokens.use.direct'),
+    refreshToken:
+      typeof data.refresh_token === 'string' && data.refresh_token ? data.refresh_token : undefined,
+    refreshAfter:
+      typeof data.earliest_refresh_at === 'number' ? data.earliest_refresh_at * 1000 : undefined,
+  }
+}
+
+export interface IdentityProvider {
+  login: Authenticate
+  renew(
+    identity: VerifiedIdentity,
+    signal: AbortSignal,
+    rotated: (next: VerifiedIdentity) => Promise<void>,
+  ): Promise<VerifiedIdentity>
+  revoke(identity: VerifiedIdentity): Promise<boolean>
+}
+
+export function chatGPTProvider(
+  openBrowser: (url: string) => Promise<void>,
+  request: typeof fetch = fetch,
+): IdentityProvider {
+  return {
+    login: createChatGPTLogin(openBrowser, request),
+    async renew(identity, signal, rotated) {
+      if (!identity.refreshToken) throw new AuthError('expired')
+      const data = await tokenRequest(request, signal, {
+        grant_type: 'refresh_token',
+        client_id: identity.clientId,
+        refresh_token: identity.refreshToken,
+        resource,
+      })
+      const nextGrant = grant(data, identity)
+      if (!nextGrant.refreshToken) throw new AuthError('expired')
+      // 先替换已轮换的凭据。收到新身份且完成校验之前，原身份的截止时间不变。
+      const next = {
+        ...identity,
+        ...nextGrant,
+        // 立即收回已丢失的权限。只有新身份校验通过后才可添加权限。
+        planGranted: identity.planGranted && nextGrant.planGranted,
+      }
+      await rotated(next)
+      signal.throwIfAborted()
+      if (data.id_token === undefined) return next
+      if (typeof data.id_token !== 'string') throw new AuthError('identity')
+      const verified = await verifyIdentity(
+        data.id_token,
+        identity.clientId,
+        { subject: identity.subject },
+        { request, signal },
+      )
+      return { ...verified, ...nextGrant }
+    },
+    async revoke({ clientId, refreshToken }) {
+      if (!refreshToken) return true
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt) await delay(400)
+        const response = await request(issuer + '/api/accounts/oauth/revoke', {
+          method: 'POST',
           credentials: 'omit',
           redirect: 'error',
-          signal: AbortSignal.any([signal, options.signal]),
-        }).catch(() => {
-          throw new AuthError('network')
-        }),
-    })
-    const { payload } = await jwtVerify(tokens.id_token, keys, {
-      issuer,
-      audience: clientId,
-      algorithms: ['RS256'],
-      requiredClaims: ['exp', 'iat', 'sub', 'nonce'],
-    }).catch((err: unknown) => {
-      if (err instanceof AuthError) throw err
-      throw new AuthError('identity')
-    })
-    if (
-      payload.nonce !== nonce ||
-      typeof payload.sub !== 'string' ||
-      !payload.sub ||
-      !payload.exp ||
-      typeof payload.iat !== 'number' ||
-      payload.iat > Date.now() / 1000 + 60 ||
-      (registration && payload.sub !== registration.subject) ||
-      ((payload.azp !== undefined || (Array.isArray(payload.aud) && payload.aud.length > 1)) &&
-        payload.azp !== clientId)
-    ) {
-      throw new AuthError('identity')
-    }
-    // v0.1.0 只保留已校验的身份，不保存或转发任何令牌。
-    return {
-      clientId,
-      subject: payload.sub,
-      displayName:
-        typeof payload.name === 'string' && payload.name.trim()
-          ? payload.name.trim().slice(0, 100)
-          : 'ChatGPT 用户',
-      expiresAt: payload.exp * 1000,
-    }
+          signal: AbortSignal.timeout(3500),
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            token: refreshToken,
+            token_type_hint: 'refresh_token',
+            client_id: clientId,
+          }),
+        }).catch(() => undefined)
+        if (response?.status === 200) return true
+        if (response && response.status < 500) break
+      }
+      return false
+    },
   }
 }

@@ -1,3 +1,4 @@
 export { AuthSession, type RegistrationStore } from './session'
 export { AuthError } from './errors'
-export { createChatGPTLogin, type Registration } from './openai'
+export { chatGPTProvider } from './openai'
+export { isRegistration, isCredentials, partition, type Registration } from './identity'

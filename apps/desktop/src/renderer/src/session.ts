@@ -31,7 +31,7 @@ export function connect() {
   if (import.meta.hot) import.meta.hot.dispose(unsubscribe)
 }
 
-export const signIn = (newAccount: boolean) =>
-  window.viewPass.signIn(newAccount, true).catch(disconnected)
+export const signIn = (account: number | null) =>
+  window.viewPass.signIn(account, true).catch(disconnected)
 export const cancel = () => window.viewPass.cancel().catch(disconnected)
-export const signOut = () => window.viewPass.signOut().catch(disconnected)
+export const signOut = (sessionId: string) => window.viewPass.signOut(sessionId).catch(disconnected)

@@ -3,9 +3,9 @@ import { channels, type AuthBridge, type AuthState } from '@viewpass/shared'
 
 const auth: AuthBridge = {
   getState: () => ipcRenderer.invoke(channels.state),
-  signIn: (newAccount, confirmed) => ipcRenderer.invoke(channels.signIn, newAccount, confirmed),
+  signIn: (account, confirmed) => ipcRenderer.invoke(channels.signIn, account, confirmed),
   cancel: () => ipcRenderer.invoke(channels.cancel),
-  signOut: () => ipcRenderer.invoke(channels.signOut),
+  signOut: (sessionId) => ipcRenderer.invoke(channels.signOut, sessionId),
   onChange(listener) {
     const handle = (_: IpcRendererEvent, state: AuthState) => listener(state)
     ipcRenderer.on(channels.change, handle)

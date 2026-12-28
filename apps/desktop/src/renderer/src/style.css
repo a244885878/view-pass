@@ -258,3 +258,72 @@ details p {
   margin-top: 12px;
   color: var(--quiet);
 }
+
+.accountSelect {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.checking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--quiet);
+}
+button.account {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ink);
+  background: none;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+button.account:hover {
+  background: #f7f7fb;
+}
+.accountName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+  font-weight: 550;
+}
+.accountStatus {
+  color: #595e73;
+  background: #f1f2f7;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.accountDetails {
+  width: 255px;
+  line-height: 1.75;
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.accountDetails strong {
+  font-size: 16px;
+}
+.accountDetails p {
+  margin: 5px 0;
+}
+.accountDetails .accountNote {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.accountDetails p:not(.accountNote) + .accountNote {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+@media (max-width: 670px) {
+  .workbench header {
+    gap: 6px;
+    padding-inline: 15px;
+  }
+  .accountStatus {
+    display: none;
+  }
+}
