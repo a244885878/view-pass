@@ -199,3 +199,54 @@ test('预览采集没有响应时，仍能操作设置和返回原页面', async
     await app.close()
   }
 })
+test('打开设置时，原生预览隐藏前工作台已绘制背景', async () => {
+  const app = await launchBackground(test.info().outputPath('profile'))
+  try {
+    const win = await review(app)
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(1800, 1054))
+    await expect
+      .poll(() => win.locator('.viewport').evaluate((el) => el.clientWidth))
+      .toBeGreaterThan(1100)
+    await app.evaluate(async ({ BrowserWindow, WebContentsView }) => {
+      const host = BrowserWindow.getAllWindows()[0]!
+      const view = host.contentView.children.find((v) => v instanceof WebContentsView)
+      if (!(view instanceof WebContentsView)) throw Error('没有预览')
+      // 用一块纯色标记预览，只取主窗口像素，防止原生视图遮住白帧。
+      await view.webContents.executeJavaScript(`
+        const chip = document.createElement('div')
+        chip.style.cssText = 'position:fixed;left:0;top:0;width:96px;height:72px;z-index:999999;background:#12fc47'
+        document.body.append(chip)
+        new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(1))))
+      `)
+      const pixels: Promise<boolean>[] = []
+      Reflect.set(globalThis, 'backdropChecks', pixels)
+      const setVisible = view.setVisible.bind(view)
+      view.setVisible = (show) => {
+        if (!show && view.getVisible()) {
+          const { x, y } = view.getBounds()
+          pixels.push(
+            host.webContents
+              .capturePage({ x: x + 24, y: y + 24, width: 4, height: 4 })
+              .then((image) => {
+                const [b, g, r] = image.toBitmap()
+                return g! > r! + 40 && g! > b! + 40
+              }),
+          )
+        }
+        setVisible(show)
+      }
+    })
+    for (let i = 0; i < 3; i++) {
+      await win.getByRole('button', { name: '设置' }).click()
+      await expect(win.getByRole('dialog')).toBeVisible()
+      await expect(win.locator('.viewport img')).toBeVisible()
+      await win.keyboard.press('Escape')
+      await expect(win.locator('.viewport img')).toHaveCount(0)
+    }
+    const samples = await app.evaluate(() => Promise.all(Reflect.get(globalThis, 'backdropChecks')))
+    expect(samples).toEqual([true, true, true])
+    await expectBackground(app)
+  } finally {
+    await app.close()
+  }
+})

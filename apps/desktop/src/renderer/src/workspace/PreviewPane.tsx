@@ -55,16 +55,6 @@ export function usePreview({ api, sessionId, project, version }: Props, target: 
   return { page, error: error || (page?.status === 'error' ? page.message : '') }
 }
 
-async function loadBackdrop(api: Client, runId: string) {
-  const src = await api('backdrop', { runId })
-  if (src) {
-    const image = new Image()
-    image.src = src
-    await image.decode()
-  }
-  return src
-}
-
 export function Canvas({
   api,
   page,
@@ -88,23 +78,47 @@ export function Canvas({
   const runId = page?.runId
   const ready = page?.status === 'ready' && !error
   const { live, setLive } = usePreviewLayer()
-  const [still, setStill] = useState<{ runId: string; src: string | null }>()
+  const picture = useRef<HTMLImageElement>(null)
+  const [still, setStill] = useState<{ runId: string; src: string | null; painted: boolean }>()
   const backdrop = still?.runId === runId ? still : undefined
-  const covered = hidden && (!live || !!backdrop || !ready)
+  const covered = hidden && (!live || !!backdrop?.painted || !ready)
 
   // 在原生视图仍可见时准备好背景，避免先露出空白的 viewport。
   useLayoutEffect(() => {
     if (!hidden || !ready || backdrop || !runId) return
     let active = true
-    void loadBackdrop(api, runId)
+    void api('backdrop', { runId })
       .catch(() => null)
       .then((src) => {
-        if (active) setStill({ runId, src })
+        if (active) setStill({ runId, src, painted: !src })
       })
     return () => {
       active = false
     }
   }, [api, hidden, ready, backdrop, runId])
+
+  // 解码完成时图片还不一定上屏。让已挂载的图片先经历一次绘制，再交出原生视图。
+  useLayoutEffect(() => {
+    const image = picture.current
+    if (!image || !hidden || !ready || !backdrop || backdrop.painted) return
+    let active = true
+    let frame: number | undefined
+    void image.decode().then(
+      () => {
+        if (!active) return
+        frame = requestAnimationFrame(() => {
+          frame = requestAnimationFrame(() => setStill({ ...backdrop, painted: true }))
+        })
+      },
+      () => {
+        if (active) setStill({ ...backdrop, src: null, painted: true })
+      },
+    )
+    return () => {
+      active = false
+      if (frame !== undefined) cancelAnimationFrame(frame)
+    }
+  }, [hidden, ready, backdrop])
 
   useLayoutEffect(() => () => setLive(false), [setLive, runId])
   useLayoutEffect(() => {
@@ -168,7 +182,13 @@ export function Canvas({
           ) : !ready || (covered && !backdrop) ? (
             <PreviewSkeleton />
           ) : backdrop?.src ? (
-            <img className="previewBackdrop" src={backdrop.src} alt="" draggable={false} />
+            <img
+              ref={picture}
+              className="previewBackdrop"
+              src={backdrop.src}
+              alt=""
+              draggable={false}
+            />
           ) : covered ? (
             <span className="previewPaused">预览已暂停，关闭浮层后继续</span>
           ) : null}
