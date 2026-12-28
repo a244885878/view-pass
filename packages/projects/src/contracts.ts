@@ -244,7 +244,6 @@ export const commands = {
         width: position,
         height: position,
         device: entrySchema.shape.width,
-        scale: z.number().min(0.25).max(1),
         covered: z.boolean(),
       })
       .nullable(),

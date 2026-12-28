@@ -15,6 +15,7 @@ import type { Input, PreviewState, ReviewItem } from '@viewpass/projects/contrac
 import { channels } from '@viewpass/shared'
 
 export const scheme = 'viewpass-site'
+const tablet = { width: 768, height: 1024 }
 const policy = [
   "default-src 'none'",
   "script-src 'self' 'unsafe-inline'",
@@ -46,6 +47,7 @@ interface Run {
   site?: Site
   view?: WebContentsView
   bounds: Input<'frame'>['bounds']
+  tabletScale?: number
   preparingBackdrop?: boolean
   closeView?: () => void
 }
@@ -157,7 +159,7 @@ export class Preview {
       view.setVisible(false)
       return
     }
-    const { scale, x, y, width, height } = bounds
+    const { device, x, y, width, height } = bounds
     const rect = { x, y, width, height }
     const size = this.win.getContentBounds()
     if (rect.x + rect.width > size.width + 1 || rect.y + rect.height > size.height + 1) {
@@ -168,7 +170,27 @@ export class Preview {
     if (show && bounds.covered) rect.x = -width - 1
     view.setVisible(show)
     view.setBounds(rect)
-    view.webContents.setZoomFactor(scale)
+    if (run.state.status !== 'ready') return
+    const web = view.webContents
+    if (device === tablet.width) {
+      const scale = Math.min(width / tablet.width, height / tablet.height, 1)
+      if (scale === run.tabletScale) return
+      web.setZoomFactor(1)
+      // 固定网页布局视口，缩放只适配画布，避免移动端默认页面缩放改变 CSS 宽高。
+      web.enableDeviceEmulation({
+        screenPosition: 'desktop',
+        screenSize: tablet,
+        viewPosition: { x: 0, y: 0 },
+        deviceScaleFactor: 0,
+        viewSize: tablet,
+        scale,
+      })
+      run.tabletScale = scale
+    } else {
+      if (run.tabletScale) web.disableDeviceEmulation()
+      run.tabletScale = undefined
+      web.setZoomFactor(device ? Math.min(1, width / device) : 1)
+    }
   }
 
   // 审查记录由主进程写入。界面只能引用当前画面，不能自行声明页面已通过核对。
@@ -213,10 +235,16 @@ export class Preview {
       {
         code: `document.body && !document.querySelector('vite-error-overlay') &&
         (document.body.innerText.trim() || document.body.querySelector('img,canvas,svg,video,input,button'))
-        ? window.innerWidth : 0`,
+        ? {width: window.innerWidth, height: window.innerHeight} : null`,
       },
     ])
-    if (!actual || Math.abs(actual - (item.width || run.bounds?.width || 0)) > 1) throw invalid
+    if (
+      !actual ||
+      Math.abs(actual.width - (item.width || run.bounds?.width || 0)) > 1 ||
+      (item.width === tablet.width &&
+        (actual.width !== tablet.width || actual.height !== tablet.height))
+    )
+      throw invalid
     return check
   }
 

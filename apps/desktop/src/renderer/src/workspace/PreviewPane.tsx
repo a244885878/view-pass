@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Input, Modal, Spin } from 'antd'
-import { CircleAlert, Monitor } from 'lucide-react'
+import { CircleAlert, Monitor, Smartphone, Tablet } from 'lucide-react'
 import type {
   Input as WorkspaceInput,
   PreviewState,
@@ -81,6 +81,7 @@ export function Canvas({
   retry: () => void
   info: React.ReactNode
 }) {
+  const DeviceIcon = device === 768 ? Tablet : device === 390 ? Smartphone : Monitor
   const element = useRef<HTMLDivElement>(null)
   const [dimensions, measure] = useState('')
   const runId = page?.runId
@@ -121,7 +122,7 @@ export function Canvas({
       const rect = frame!.getBoundingClientRect()
       const width = Math.round(rect.width)
       const height = Math.round(rect.height)
-      const scale = device ? Math.max(0.25, Math.min(1, width / device)) : 1
+      const scale = device && width ? Math.min(1, width / device) : 1
       measure(
         Math.round(width / scale) +
           ' × ' +
@@ -133,11 +134,12 @@ export function Canvas({
       send(
         error || !width || !height
           ? null
-          : { x: Math.round(rect.x), y: Math.round(rect.y), width, height, scale, device, covered },
+          : { x: Math.round(rect.x), y: Math.round(rect.y), width, height, device, covered },
       )
     }
     const observer = new ResizeObserver(update)
     observer.observe(frame)
+    if (frame.parentElement) observer.observe(frame.parentElement)
     window.addEventListener('resize', update)
     update()
     return () => {
@@ -148,24 +150,31 @@ export function Canvas({
   }, [api, device, runId, covered, ready, error, setLive])
   return (
     <div className="reviewCanvas">
-      <div ref={element} className="viewport" style={{ maxWidth: device || undefined }}>
-        {error ? (
-          <div className="previewError" role="alert">
-            <CircleAlert size={28} />
-            <h3>预览受阻</h3>
-            <p>{error}</p>
-            <Button onClick={retry}>重新加载</Button>
-          </div>
-        ) : !ready || (covered && !backdrop) ? (
-          <Spin aria-label="正在打开预览" />
-        ) : backdrop?.src ? (
-          <img className="previewBackdrop" src={backdrop.src} alt="" draggable={false} />
-        ) : covered ? (
-          <span className="previewPaused">预览已暂停，关闭浮层后继续</span>
-        ) : null}
+      <div className="viewportSpace">
+        <div
+          ref={element}
+          className="viewport"
+          data-device={error ? undefined : device}
+          style={{ maxWidth: device || undefined }}
+        >
+          {error ? (
+            <div className="previewError" role="alert">
+              <CircleAlert size={28} />
+              <h3>预览受阻</h3>
+              <p>{error}</p>
+              <Button onClick={retry}>重新加载</Button>
+            </div>
+          ) : !ready || (covered && !backdrop) ? (
+            <Spin aria-label="正在打开预览" />
+          ) : backdrop?.src ? (
+            <img className="previewBackdrop" src={backdrop.src} alt="" draggable={false} />
+          ) : covered ? (
+            <span className="previewPaused">预览已暂停，关闭浮层后继续</span>
+          ) : null}
+        </div>
       </div>
       <div className="viewportInfo">
-        <Monitor size={14} />
+        <DeviceIcon size={14} />
         <span>{dimensions}</span>
         {info}
       </div>

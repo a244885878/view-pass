@@ -23,7 +23,7 @@ async function site(app: ElectronApplication) {
       bounds: child.getBounds(),
       url: child.webContents.getURL(),
       dom: await child.webContents.executeJavaScript(
-        '({title:document.title,color:document.querySelector("h1")&&getComputedStyle(document.querySelector("h1")).color,heading:document.querySelector("h1")?.textContent,width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,bridge:"viewPass" in window,node:"process" in window||"require" in window})',
+        '({title:document.title,color:document.querySelector("h1")&&getComputedStyle(document.querySelector("h1")).color,heading:document.querySelector("h1")?.textContent,width:innerWidth,height:innerHeight,portrait:matchMedia("(orientation: portrait)").matches,overflow:document.documentElement.scrollWidth>innerWidth,bridge:"viewPass" in window,node:"process" in window||"require" in window})',
       ),
     }
   })
@@ -61,6 +61,99 @@ async function captureSite(app: ElectronApplication, name: string) {
   })
   writeFileSync(join(dir, name + '.png'), Buffer.from(png, 'base64'))
 }
+
+test('宽屏地址栏填满工具栏，平板保持 768 × 1024 竖屏并随窗口缩放', async () => {
+  const app = await launchBackground(test.info().outputPath('tablet'))
+  try {
+    const win = await app.firstWindow()
+    await authorize(app, win, 'Tablet', false, false)
+    await win.getByRole('button', { name: '体验示例项目' }).click()
+    const pass = win.getByRole('button', { name: '通过并下一项' })
+    await expect(pass).toBeEnabled()
+    const resize = async (width: number, height: number) => {
+      await app.evaluate(
+        ({ BrowserWindow }, size) =>
+          BrowserWindow.getAllWindows()[0]!.setSize(size.width, size.height),
+        { width, height },
+      )
+      await expect.poll(() => win.evaluate(() => innerWidth)).toBe(width)
+    }
+    await resize(1800, 1054)
+    const bar = win.locator('.pageBar')
+    const geometry = () =>
+      bar.evaluate((node) => {
+        const style = getComputedStyle(node)
+        const end = node.getBoundingClientRect().right - parseFloat(style.paddingRight)
+        const picker = node.querySelector('.ant-segmented')!.getBoundingClientRect()
+        const route = node.querySelector('.routeBox')!.getBoundingClientRect()
+        return { gap: Math.round(end - picker.right), input: route.width }
+      })
+    const { gap, input } = await geometry()
+    expect(Math.abs(gap)).toBeLessThanOrEqual(1)
+    expect(input).toBeGreaterThan(900)
+    await win.getByLabel('平板 768 像素').click()
+    await expect(pass).toBeDisabled()
+    const tablet = async () => {
+      await expect
+        .poll(() => site(app), { timeout: 3000 })
+        .toMatchObject({
+          shown: true,
+          dom: { width: 768, height: 1024, portrait: true, overflow: false },
+        })
+      const { bounds } = (await site(app))!
+      expect(bounds.width * 4).toBe(bounds.height * 3)
+      await expect(win.locator('.viewportInfo')).toContainText('768 × 1024')
+      return bounds
+    }
+    const large = await tablet()
+    await screenshot(win, 'toolbar-tablet')
+    await captureSite(app, 'tablet')
+    await win.getByRole('button', { name: '设置' }).click()
+    await expect(win.locator('.viewport img')).toBeVisible()
+    await screenshot(win, 'tablet-settings')
+    await win.keyboard.press('Escape')
+    await expect(win.getByRole('dialog')).toBeHidden()
+    await tablet()
+    for (const [width, height] of [
+      [1320, 860],
+      [1061, 590],
+      [490, 590],
+    ] as const) {
+      await resize(width, height)
+      await expect.poll(async () => (await site(app))?.bounds.height).toBeLessThan(large.height)
+      await tablet()
+      await expect
+        .poll(() => bar.evaluate((node) => node.scrollWidth <= node.clientWidth))
+        .toBe(true)
+    }
+    // 加载提示和受阻信息会进一步压缩短窗口，低于浏览器普通缩放的最小比例。
+    await win.locator('.stageMessages').evaluate((node) => (node.style.minHeight = '168px'))
+    await expect.poll(async () => (await site(app))?.bounds.height).toBeLessThan(256)
+    await tablet()
+    await win.locator('.stageMessages').evaluate((node) => (node.style.minHeight = ''))
+    await win.getByLabel('手机 390 像素').click()
+    await expect
+      .poll(() => site(app))
+      .toMatchObject({ shown: true, dom: { width: 390, overflow: false } })
+    await resize(1800, 1054)
+    await win.getByLabel('自适应宽度').click()
+    await expect(pass).toBeEnabled()
+    await expect.poll(async () => (await site(app))?.dom.width).toBeGreaterThan(1100)
+
+    await win.getByLabel('平板 768 像素').click()
+    await win.locator('.returnLine').getByRole('button', { name: '添加入口' }).click()
+    const dialog = win.getByRole('dialog')
+    await dialog.getByRole('textbox', { name: '入口名称' }).fill('课程目录 · 平板')
+    await dialog.getByRole('button', { name: '添加并打开' }).click()
+    await expect(pass).toBeEnabled()
+    await tablet()
+    await pass.click()
+    await expect(win.locator('.studio>.reviewInspector .progressCount b')).toHaveText('已审 1/13')
+    await expectBackground(app)
+  } finally {
+    await app.close()
+  }
+})
 
 test('示例使用真实独立页面，两个路由和手机布局可交互，退出立即关闭', async () => {
   const app = await launchBackground(test.info().outputPath('profile'))
@@ -219,6 +312,11 @@ test('T14 固定副本、服务版本校验、网络隔离、退出保留原服�
     await address.fill('/observe')
     await address.press('Enter')
     await expect(win.getByText(/服务未提供提交标识/)).toBeVisible()
+    await win.getByLabel('平板 768 像素').click()
+    await expect
+      .poll(() => site(app))
+      .toMatchObject({ shown: true, dom: { width: 768, height: 1024, portrait: true } })
+    await win.getByLabel('自适应宽度').click()
     for (const path of ['/incomplete', '/late']) {
       await address.fill(path)
       await address.press('Enter')

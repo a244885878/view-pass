@@ -31,10 +31,21 @@ import './studio.css'
 
 type Dialog = 'add' | 'correct' | 'block' | 'service' | 'directory' | 'inspector'
 const devices = [
-  { value: 0 as const, icon: <Monitor size={16} aria-label="自适应宽度" /> },
-  { value: 768 as const, icon: <Tablet size={16} aria-label="平板 768 像素" /> },
-  { value: 390 as const, icon: <Smartphone size={16} aria-label="手机 390 像素" /> },
-]
+  { value: 0 as const, name: '自适应', title: '自适应宽度', Icon: Monitor },
+  { value: 768 as const, name: '平板', title: '平板 768 像素', Icon: Tablet },
+  { value: 390 as const, name: '手机', title: '手机 390 像素', Icon: Smartphone },
+].map(({ value, name, title, Icon }) => ({
+  value,
+  title: value === 768 ? '平板 · 768 × 1024' : title,
+  label: (
+    <>
+      <Icon size={16} aria-label={title} />
+      <span className="deviceName" aria-hidden="true">
+        {name}
+      </span>
+    </>
+  ),
+}))
 const chosen = (r: Review) => r.items.find((i) => i.id === r.currentId)!
 
 export function Studio(props: Props & { initial: Review }) {
