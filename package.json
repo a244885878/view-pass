@@ -1,0 +1,35 @@
+{
+  "name": "view-pass",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @viewpass/desktop dev",
+    "build": "pnpm --filter @viewpass/desktop build",
+    "start": "pnpm --filter @viewpass/desktop start",
+    "setup:electron": "pnpm --filter @viewpass/desktop exec install-electron",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/desktop/tsconfig.renderer.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run packages apps",
+    "test:e2e": "pnpm build && node scripts/test-desktop.mjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jose": "6.3.1",
+    "prettier": "3.10.3",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}
