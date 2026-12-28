@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { issuer, verifyIdentity, type Registration, type VerifiedIdentity } from './identity'
 import { AuthError } from './errors'
 import { receiveCallback } from './loopback'
+import { listModels, type PlanModel } from './models'
 
 const resource = 'https://api.openai.com/v1'
 const dynamicClient = 'dynamic_agent_client'
@@ -130,11 +131,24 @@ async function tokenRequest(
 
 function grant(data: ResponseData, previous?: VerifiedIdentity) {
   const scope = data.scope
+  const planGranted =
+    scope === undefined
+      ? (previous?.planGranted ?? false)
+      : typeof scope === 'string' && scope.split(/\s+/).includes('chatgpt.tokens.use.direct')
+  const { access_token: token, expires_in: lifetime, token_type: type } = data
+  const planAccess =
+    planGranted &&
+    typeof token === 'string' &&
+    !!token &&
+    (type === undefined || (typeof type === 'string' && type.toLowerCase() === 'bearer')) &&
+    typeof lifetime === 'number' &&
+    Number.isSafeInteger(lifetime) &&
+    lifetime > 0
+      ? { token, expiresAt: Date.now() + lifetime * 1000 }
+      : undefined
   return {
-    planGranted:
-      scope === undefined
-        ? (previous?.planGranted ?? false)
-        : typeof scope === 'string' && scope.split(/\s+/).includes('chatgpt.tokens.use.direct'),
+    planGranted,
+    planAccess,
     refreshToken:
       typeof data.refresh_token === 'string' && data.refresh_token ? data.refresh_token : undefined,
     refreshAfter:
@@ -144,6 +158,7 @@ function grant(data: ResponseData, previous?: VerifiedIdentity) {
 
 export interface IdentityProvider {
   login: Authenticate
+  models(access: string, signal: AbortSignal): Promise<PlanModel[]>
   renew(
     identity: VerifiedIdentity,
     signal: AbortSignal,
@@ -158,6 +173,7 @@ export function chatGPTProvider(
 ): IdentityProvider {
   return {
     login: createChatGPTLogin(openBrowser, request),
+    models: (access, signal) => listModels(request, access, signal),
     async renew(identity, signal, rotated) {
       if (!identity.refreshToken) throw new AuthError('expired')
       const data = await tokenRequest(request, signal, {
@@ -174,6 +190,9 @@ export function chatGPTProvider(
         ...nextGrant,
         // 立即收回已丢失的权限。只有新身份校验通过后才可添加权限。
         planGranted: identity.planGranted && nextGrant.planGranted,
+        // 如签发了新身份，公钥请求可能中断。仅在身份验签成功后启用这次的访问令牌。
+        planAccess:
+          identity.planGranted && data.id_token === undefined ? nextGrant.planAccess : undefined,
       }
       await rotated(next)
       signal.throwIfAborted()

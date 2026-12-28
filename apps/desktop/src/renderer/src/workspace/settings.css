@@ -2,7 +2,7 @@
   display: grid;
   gap: 20px;
   padding: 0 2px 6px 0;
-  max-height: calc(100dvh - 150px);
+  max-height: calc(100dvh - 214px);
   overflow: auto;
   color: var(--ink);
   line-height: 1.65;
@@ -32,4 +32,39 @@
 .preferenceRow .ant-switch {
   flex: none;
   margin-top: 2px;
+}
+
+.settingsInfo {
+  color: var(--quiet);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.modelField,
+.modelUsage {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.modelHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+}
+.modelHeading b {
+  font-size: 15px;
+}
+.modelHeading .ant-btn-text {
+  color: var(--quiet);
+}
+.modelField .ant-select {
+  width: 100%;
+  min-width: 0;
+}
+.modelField .savedModel {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.modelUsage .ant-btn {
+  align-self: center;
 }

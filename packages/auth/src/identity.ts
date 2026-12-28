@@ -26,6 +26,8 @@ export interface Credentials extends Registration {
 }
 
 export interface VerifiedIdentity extends Credentials {
+  // 仅在主进程内存中用于当前套餐请求，不属于可持久化的 Credentials。
+  planAccess?: { token: string; expiresAt: number }
   displayName: string
   expiresAt: number
 }
@@ -131,6 +133,7 @@ export async function restoreIdentity(credentials: Credentials): Promise<Verifie
   if (!isCredentials(credentials)) throw new AuthError('identity')
   return {
     ...credentials,
+    planAccess: undefined,
     ...(await verifyIdentity(credentials.idToken, credentials.clientId, credentials, credentials)),
   }
 }

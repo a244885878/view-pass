@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { app, dialog, type BrowserWindow } from 'electron'
-import type { AuthSession } from '@viewpass/auth'
+import { app, dialog, shell, type BrowserWindow } from 'electron'
+import { ModelError, type AuthSession } from '@viewpass/auth'
 import { Preview, example } from './preview'
 import { AccountPreferences, ProjectError, Projects, Reviews } from '@viewpass/projects'
 import {
@@ -15,6 +15,8 @@ type Handlers = { [K in Command]: (input: Input<K>) => Output[K] | Promise<Outpu
 
 function invoke<K extends Command>(handlers: Handlers, key: K, args: unknown) {
   const parsed = commands[key].safeParse(args)
+  if (!parsed.success && (key === 'setModel' || key === 'modelCatalog' || key === 'manageUsage'))
+    throw new ProjectError('模型或用量请求无效。')
   if (!parsed.success)
     throw new ProjectError(
       key === 'review'
@@ -53,6 +55,23 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
       return result.canceled ? undefined : result.filePaths[0]
     }
     const handlers: Handlers = {
+      modelCatalog: async () => {
+        const preference = preferences.readModel()
+        try {
+          return { preference, items: await auth.models(id) }
+        } catch (error) {
+          if (error instanceof ModelError) return { preference, items: [], issue: error.message }
+          throw error
+        }
+      },
+      setModel: ({ revision, slug }) =>
+        preferences.setModel(revision, slug === null ? null : auth.requireModel(id, slug)),
+      manageUsage: async () => {
+        await shell.openExternal('https://chatgpt.com/settings/usage').catch(() => {
+          throw new ProjectError('无法打开系统浏览器，请在 ChatGPT 设置中查看用量。')
+        })
+        return null
+      },
       preferences: () => preferences.read(),
       setPreference: (input) => preferences.set(input),
       list: () => projects.list(),
@@ -99,7 +118,9 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
       return {
         ok: false,
         message:
-          error instanceof ProjectError ? error.message : '当前操作未完成，请刷新工作台后重试。',
+          error instanceof ProjectError || error instanceof ModelError
+            ? error.message
+            : '当前操作未完成，请刷新工作台后重试。',
       }
     }
   }

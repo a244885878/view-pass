@@ -110,9 +110,13 @@ test('宽屏地址栏填满工具栏，平板保持 768 × 1024 竖屏并随窗�
     await captureSite(app, 'tablet')
     await win.getByRole('button', { name: '设置' }).click()
     await expect(win.locator('.viewport img')).toBeVisible()
+    // 背景图片先挂载并绘制，弹窗随后才接管键盘。等实际交接完成再按 Escape。
+    await expect(win.getByRole('dialog')).toBeVisible()
+    await expect.poll(async () => (await site(app))?.shown).toBe(false)
     await screenshot(win, 'tablet-settings')
     await win.keyboard.press('Escape')
     await expect(win.getByRole('dialog')).toBeHidden()
+    await expect(win.locator('.viewport img')).toHaveCount(0)
     await tablet()
     for (const [width, height] of [
       [1320, 860],

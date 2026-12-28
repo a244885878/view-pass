@@ -209,7 +209,20 @@ export type Preferences = Pick<
   keyof z.infer<typeof preferenceFields> | 'revision'
 >
 
+const modelSlug = z.string().min(1).max(128)
+export const modelPreferenceSchema = z.strictObject({
+  format: z.literal(1),
+  id: z.literal('model'),
+  revision: z.int().positive(),
+  selected: z.strictObject({ slug: modelSlug, name: z.string().trim().min(1).max(160) }).nullable(),
+})
+export type ModelPreference = Pick<z.infer<typeof modelPreferenceSchema>, 'revision' | 'selected'>
+export type ModelChoice = NonNullable<ModelPreference['selected']>
+
 export const commands = {
+  modelCatalog: z.strictObject({}),
+  setModel: z.strictObject({ revision: z.int().nonnegative(), slug: modelSlug.nullable() }),
+  manageUsage: z.strictObject({}),
   preferences: z.strictObject({}),
   setPreference: z.strictObject({
     revision: z.int().nonnegative(),
@@ -272,6 +285,9 @@ export const commands = {
 export type Command = keyof typeof commands
 export type Input<K extends Command> = z.infer<(typeof commands)[K]>
 export interface Output {
+  modelCatalog: { preference: ModelPreference; items: ModelChoice[]; issue?: string }
+  setModel: ModelPreference
+  manageUsage: null
   preferences: Preferences
   setPreference: Preferences
   progress: ReviewSummary[]

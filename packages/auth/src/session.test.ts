@@ -26,6 +26,9 @@ async function fixture() {
   const provider = {
     login: vi.fn<IdentityProvider['login']>().mockResolvedValue(identity),
     renew: vi.fn<IdentityProvider['renew']>(),
+    models: vi
+      .fn<IdentityProvider['models']>()
+      .mockResolvedValue([{ slug: 'available', name: '可用模型' }]),
     revoke: vi.fn<IdentityProvider['revoke']>().mockResolvedValue(true),
   }
   const publish = vi.fn()
@@ -251,5 +254,162 @@ describe('主进程会话', () => {
     store.save.mockRejectedValueOnce(new AuthError('storage'))
     await session.signIn(null)
     expect(session.getState()).toMatchObject({ status: 'signed-out', issue: 'storage' })
+  })
+})
+
+describe('模型授权与账号隔离', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('提前读取模型时断网不推迟原定的身份续期', async () => {
+    const { session, current, provider, identity } = await fixture()
+    const active = { ...identity, planGranted: true, refreshToken: 'old' }
+    provider.login.mockResolvedValue(active)
+    provider.renew.mockRejectedValueOnce(new AuthError('network')).mockResolvedValueOnce({
+      ...active,
+      verifiedAt: Date.now() + 54000,
+      expiresAt: Date.now() + 114000,
+      refreshToken: 'next',
+      planAccess: { token: 'recovered', expiresAt: Date.now() + 114000 },
+    })
+    await session.signIn(null)
+    const id = current().sessionId
+    await expect(session.models(id)).rejects.toThrow('稍后')
+    expect(provider.models).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(54_000)
+    expect(provider.renew).toHaveBeenCalledTimes(2)
+    expect(current()).toMatchObject({ sessionId: id, expiresAt: active.expiresAt + 54000 })
+    await session.models(id)
+    expect(provider.models).toHaveBeenCalledWith('recovered', expect.any(AbortSignal))
+  })
+
+  it('无套餐授权不查询，拒绝未返回的模型，退出后立即让旧请求失效', async () => {
+    const { session, provider, identity, current } = await fixture()
+    await session.signIn(null)
+    const first = current().sessionId
+    await expect(session.models(first)).rejects.toThrow('套餐')
+    expect(provider.models).not.toHaveBeenCalled()
+    expect(() => session.requireModel(first, 'available')).toThrow()
+    await session.signOut(first)
+    provider.login.mockResolvedValueOnce({
+      ...identity,
+      planGranted: true,
+      planAccess: { token: 'sensitive', expiresAt: Date.now() + 60000 },
+    })
+    await session.signIn(null)
+    const second = current().sessionId
+    await session.models(second)
+    expect(session.requireModel(second, 'available')).toEqual({
+      slug: 'available',
+      name: '可用模型',
+    })
+    expect(() => session.requireModel(second, 'hidden')).toThrow()
+    expect(JSON.stringify(session.getState())).not.toContain('sensitive')
+    const pending = Promise.withResolvers<{ slug: string; name: string }[]>()
+    provider.models.mockReturnValueOnce(pending.promise)
+    const result = session.models(second)
+    await session.signOut(second)
+    pending.resolve([{ slug: 'other', name: '其他模型' }])
+    await expect(result).rejects.toThrow()
+    expect(() => session.requireModel(second, 'available')).toThrow()
+  })
+  it('旧会话按需续期，并发打开合并成一次轮换和一次请求', async () => {
+    const { session, current, provider, identity } = await fixture()
+    const legacy = { ...identity, planGranted: true, refreshToken: 'old' }
+    provider.login.mockResolvedValue(legacy)
+    provider.renew.mockResolvedValue({
+      ...legacy,
+      refreshToken: 'new',
+      planAccess: { token: 'new-access', expiresAt: Date.now() + 60000 },
+    })
+    await session.signIn(null)
+    const id = current().sessionId
+    expect(provider.renew).not.toHaveBeenCalled()
+    const [a, b] = await Promise.all([session.models(id), session.models(id)])
+    expect(a).toEqual(b)
+    expect(provider.renew).toHaveBeenCalledTimes(1)
+    expect(provider.models).toHaveBeenCalledTimes(1)
+    expect(provider.models).toHaveBeenCalledWith('new-access', expect.any(AbortSignal))
+  })
+  it('验签断网后保留已轮换的刷新凭据，并遵守其最早续期时间', async () => {
+    const { session, current, provider, identity } = await fixture()
+    const active = { ...identity, planGranted: true, refreshToken: 'old' }
+    const checkpoint = { ...active, refreshToken: 'rotated', refreshAfter: Date.now() + 58_000 }
+    provider.login.mockResolvedValue(active)
+    provider.renew
+      .mockImplementationOnce(async (_previous, _signal, save) => {
+        await save(checkpoint)
+        throw new AuthError('network')
+      })
+      .mockResolvedValueOnce({
+        ...active,
+        refreshToken: 'last',
+        verifiedAt: Date.now() + 58_000,
+        expiresAt: Date.now() + 118_000,
+        planAccess: { token: 'verified', expiresAt: Date.now() + 118_000 },
+      })
+    await session.signIn(null)
+    const id = current().sessionId
+    await expect(session.models(id)).rejects.toThrow('稍后')
+    await vi.advanceTimersByTimeAsync(54_000)
+    await expect(session.models(id)).rejects.toThrow('稍后')
+    expect(provider.renew).toHaveBeenCalledTimes(1)
+    expect(provider.models).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(provider.renew).toHaveBeenCalledTimes(2)
+    expect(provider.renew.mock.calls[1]![0].refreshToken).toBe('rotated')
+    expect(current()).toMatchObject({ sessionId: id, expiresAt: active.expiresAt + 58000 })
+    await session.models(id)
+    expect(provider.models).toHaveBeenCalledWith('verified', expect.any(AbortSignal))
+  })
+  it('读取目录期间套餐权限被撤回，旧响应和之前选项均不再有效，原身份仍可审查', async () => {
+    const { session, current, provider, identity } = await fixture()
+    const active = {
+      ...identity,
+      planGranted: true,
+      refreshToken: 'old',
+      planAccess: { token: 'previous', expiresAt: Date.now() + 120_000 },
+    }
+    provider.login.mockResolvedValue(active)
+    provider.renew.mockResolvedValue({
+      ...identity,
+      refreshToken: 'next',
+      verifiedAt: Date.now() + 54_000,
+      expiresAt: Date.now() + 114_000,
+    })
+    await session.signIn(null)
+    const id = current().sessionId
+    await session.models(id)
+    expect(session.requireModel(id, 'available').slug).toBe('available')
+    const pending = Promise.withResolvers<{ slug: string; name: string }[]>()
+    provider.models.mockReturnValueOnce(pending.promise)
+    const list = session.models(id)
+    await vi.advanceTimersByTimeAsync(54_000)
+    expect(current()).toMatchObject({ sessionId: id, planGranted: false })
+    pending.resolve([{ slug: 'available', name: '过期选项' }])
+    await expect(list).rejects.toThrow('授权已更新')
+    await expect(session.models(id)).rejects.toThrow('套餐')
+    expect(() => session.requireModel(id, 'available')).toThrow()
+    expect(provider.models).toHaveBeenCalledTimes(2)
+  })
+
+  it('未到最早刷新时间时保留身份且不提前轮换', async () => {
+    const { session, current, provider, identity } = await fixture()
+    provider.login.mockResolvedValue({
+      ...identity,
+      planGranted: true,
+      refreshToken: 'old',
+      refreshAfter: Date.now() + 40000,
+    })
+    await session.signIn(null)
+    const id = current().sessionId
+    await expect(session.models(id)).rejects.toThrow('稍后')
+    expect(provider.renew).not.toHaveBeenCalled()
+    expect(provider.models).not.toHaveBeenCalled()
+    expect(current().sessionId).toBe(id)
   })
 })

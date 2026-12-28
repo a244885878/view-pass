@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Modal, Switch } from 'antd'
+import { Alert, Button, Modal, Switch, Tabs } from 'antd'
 import type { Input, Preferences } from '@viewpass/projects/contracts'
 import { version } from '../../../../package.json'
 import { SwitchSkeleton } from '../Loading'
 import { client, failure } from './client'
 import type { Visibility } from './overlays'
+import { ModelSettings } from './ModelSettings'
 import './settings.css'
+
+export type SettingsTab = 'general' | 'models'
 
 type Field = Input<'setPreference'>['field']
 const options: Record<Field, [string, string]> = {
@@ -23,18 +26,23 @@ const options: Record<Field, [string, string]> = {
 export function SettingsDialog({
   sessionId,
   account,
+  initialTab,
+  planGranted,
   visibility,
   close,
 }: {
   sessionId: string
   account: number
+  initialTab: SettingsTab
+  planGranted: boolean
   visibility: Visibility
   close: () => void
 }) {
   const api = useMemo(() => client(sessionId), [sessionId])
   const [prefs, update] = useState<Preferences>()
   const [issue, warn] = useState('')
-  const [saving, setSaving] = useState<Field>()
+  const [tab, setTab] = useState<string>(initialTab)
+  const [saving, setSaving] = useState<Field | 'model'>()
   const lock = useRef(false)
   const load = useCallback(async () => {
     warn('')
@@ -87,6 +95,35 @@ export function SettingsDialog({
     )
   }
 
+  const general = (
+    <section className="preferences" aria-busy={!prefs && !issue} aria-label="设置选项">
+      {issue ? (
+        <Alert
+          type="error"
+          showIcon
+          title={issue}
+          action={
+            <Button size="small" onClick={() => void load()}>
+              重新读取
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          {option('resumeReview')}
+          <div className="preferenceGroup">
+            <h3>对话记录偏好</h3>
+            <p>
+              本版只保存偏好，不调用
+              AI，不创建对话。后续功能可用时，发送前仍需你确认项目、页面和材料。
+            </p>
+          </div>
+          {option('chatgptHistory')}
+          {option('codexThreads')}
+        </>
+      )}
+    </section>
+  )
   return (
     <Modal
       title="设置"
@@ -98,36 +135,33 @@ export function SettingsDialog({
         if (!lock.current) close()
       }}
     >
-      <section className="preferences" aria-busy={!prefs && !issue} aria-label="设置选项">
-        <p>
-          ViewPass v{version} · 本机账号 {account + 1} · 更改自动保存在本机
-        </p>
-        {issue ? (
-          <Alert
-            type="error"
-            showIcon
-            title={issue}
-            action={
-              <Button size="small" onClick={() => void load()}>
-                重新读取
-              </Button>
-            }
-          />
-        ) : (
-          <>
-            {option('resumeReview')}
-            <div className="preferenceGroup">
-              <h3>对话记录偏好</h3>
-              <p>
-                本版只保存偏好，不调用
-                AI，不创建对话。后续功能可用时，发送前仍需你确认项目、页面和材料。
-              </p>
-            </div>
-            {option('chatgptHistory')}
-            {option('codexThreads')}
-          </>
-        )}
-      </section>
+      <p className="settingsInfo">
+        ViewPass v{version} · 本机账号 {account + 1} · 更改自动保存在本机
+      </p>
+      <Tabs
+        activeKey={tab}
+        onChange={(key) => {
+          if (!lock.current) setTab(key)
+        }}
+        items={[
+          { key: 'general', label: '常规', children: general },
+          {
+            key: 'models',
+            label: '模型与用量',
+            children: (
+              <ModelSettings
+                api={api}
+                planGranted={planGranted}
+                saving={saving === 'model'}
+                onSaving={(busy) => {
+                  lock.current = busy
+                  setSaving(busy ? 'model' : undefined)
+                }}
+              />
+            ),
+          },
+        ]}
+      />
     </Modal>
   )
 }

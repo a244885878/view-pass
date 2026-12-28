@@ -257,6 +257,9 @@ button.account:hover {
   padding: 6px 8px;
   overflow-wrap: anywhere;
 }
+.accountDetails .ant-btn {
+  margin-top: 8px;
+}
 .accountDetails strong {
   font-size: 16px;
 }

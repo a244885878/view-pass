@@ -97,6 +97,11 @@ export function LibrarySkeleton() {
   )
 }
 
+export function ModelSkeleton() {
+  const active = useMotion()
+  return <Skeleton.Input active={active} block size="large" aria-label="正在读取模型列表" />
+}
+
 export function SwitchSkeleton() {
   const active = useMotion()
   return (

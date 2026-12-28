@@ -281,3 +281,114 @@ it.each([429, 503, 200, 403])('续期验签 HTTP %s 前不扩大套餐授权', a
     }),
   )
 })
+
+describe('按账号读取模型目录', () => {
+  it('已授权会话续期拿到新身份时，验签前只轮换刷新凭据，不提前使用新令牌', async () => {
+    const { callback, result } = await begin()
+    await fetch(callback)
+    const active = { ...(await result), planGranted: true, refreshToken: 'original' }
+    const transport = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({
+          refresh_token: 'rotated',
+          access_token: 'unverified',
+          expires_in: 3600,
+          id_token: active.idToken,
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+    const checkpoint = vi.fn(async () => {})
+    const renewal = chatGPTProvider(async () => {}, transport).renew(
+      active,
+      new AbortController().signal,
+      checkpoint,
+    )
+    await expect(renewal).rejects.toMatchObject({ issue: 'network' })
+    expect(checkpoint).toHaveBeenCalledWith(
+      expect.objectContaining({
+        refreshToken: 'rotated',
+        planAccess: undefined,
+        planGranted: true,
+      }),
+    )
+  })
+
+  it('已收到模型响应头后正文超时，仍返回可在面板重试的提示', async () => {
+    const controller = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
+    try {
+      const send = vi.fn<typeof fetch>(async () => {
+        const response = new Response(
+          new ReadableStream({
+            start(stream) {
+              controller.abort()
+              stream.error(new Error('untrusted details'))
+            },
+          }),
+        )
+        return response
+      })
+      const list = chatGPTProvider(async () => {}, send).models(
+        'current',
+        new AbortController().signal,
+      )
+      await expect(list).rejects.toThrow('读取模型列表超时')
+    } finally {
+      timeout.mockRestore()
+    }
+  })
+
+  it('只用当前访问令牌读取公开可选项，保留顺序并裁去多余字段', async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json({
+        models: [
+          { visibility: 'list', slug: 'model-b', display_name: '模型 B', internal: 'private' },
+          { visibility: 'hide', slug: 'hidden', display_name: '隐藏' },
+          { visibility: 'list', slug: 'model-a', display_name: '模型 A' },
+          { visibility: 'list', slug: 'model-a', display_name: '重复' },
+          { visibility: 'list', slug: '', display_name: '无效' },
+          { slug: 'missing', display_name: '未标识' },
+          null,
+        ],
+      }),
+    )
+    const models = await chatGPTProvider(async () => {}, send).models(
+      'sample-access',
+      new AbortController().signal,
+    )
+    expect(models).toEqual([
+      { slug: 'model-b', name: '模型 B' },
+      { slug: 'model-a', name: '模型 A' },
+    ])
+    expect(send).toHaveBeenCalledTimes(1)
+    const [url, init] = send.mock.calls[0]!
+    expect(url).toBe('https://api.openai.com/v1/models')
+    expect(init).toMatchObject({
+      method: 'GET',
+      credentials: 'omit',
+      redirect: 'error',
+      headers: { Authorization: 'Bearer sample-access' },
+    })
+    expect(init?.body).toBeUndefined()
+  })
+
+  it.each([
+    [401, 'subscription_sharing_invalid_user', '凭据'],
+    [403, 'subscription_sharing_user_not_eligible', '权限'],
+    [429, 'subscription_sharing_usage_limit_exceeded', '使用上限'],
+    [429, 'rate_limit_exceeded', '频繁'],
+    [503, 'subscription_sharing_usage_unavailable', '用量'],
+  ] as const)('正确处理 %s %s，避免泄露服务错误原文', async (status, code, text) => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(Response.json({ error: { code, message: 'private' } }, { status }))
+    const result = chatGPTProvider(async () => {}, send).models(
+      'secret',
+      new AbortController().signal,
+    )
+    await expect(result).rejects.toThrow(text)
+    await expect(result).rejects.not.toThrow(/private|secret/)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+})

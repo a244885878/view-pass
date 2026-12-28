@@ -54,7 +54,13 @@ macOS 下，`pnpm dev` 和 `pnpm start` 会在 `apps/desktop/out/runtime/` 按 E
 3. 点击右上角账号名查看本机账号编号、身份、套餐授权和会话保存状态。关闭应用后，下次启动会校验上次的会话。由 v0.1.0 升级时沿用原注册关系，首次仍需登录一次。
 4. 选择「退出登录」并确认，工作台立即锁定。可按本机账号编号重新登录，或选「使用其他账号或工作区」。登录页只显示编号和最近使用标记。浏览器中的账号登录状态仍由浏览器管理。
 
-ViewPass 按 [OpenAI 开源应用注册指引](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)发起授权，采用[官方 Electron 示例](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)的权限范围，一次请求身份、离线访问和套餐权限。工作台只要求有效身份。套餐状态取决于实际返回的 `chatgpt.tokens.use.direct` 权限。未授予套餐仍可进入工作台，拒绝整个登录请求会留在登录页。此版本不调用推理服务，不查询额度，不上传项目文件或截图。
+ViewPass 按 [OpenAI 开源应用注册指引](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)发起授权，采用[官方 Electron 示例](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)的权限范围，一次请求身份、离线访问和套餐权限。工作台只要求有效身份。套餐状态取决于实际返回的 `chatgpt.tokens.use.direct` 权限。未授予套餐仍可进入工作台，拒绝整个登录请求会留在登录页。此版本不调用推理服务，不上传项目文件或截图。
+
+### 模型与用量
+
+- 点右上角的账号名或「设置」，打开「模型与用量」。有套餐权限时，ViewPass 在此时通过[官方模型接口](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)读取当前账号可选的模型。常规设置不会触发模型查询。恢复的会话可能需要先续期，未到允许续期的时间时可稍后刷新。
+- 选择默认模型或点「清除选择」，更改只在本机当前账号与工作区生效。服务端不再列出之前的模型时，保留选择并提示复核，不自动替换。选择不会消耗推理额度，也不会创建对话。
+- 点「查看额度」在系统浏览器打开 [ChatGPT 用量页](https://chatgpt.com/settings/usage)，查看套餐用量和应用限额。请核对浏览器中的账号和工作区。按照[官方用量指引](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)，额度以该页为准，ViewPass 不推算余额或重置时间。
 
 ### 本机会话
 
@@ -85,4 +91,4 @@ ViewPass 按 [OpenAI 开源应用注册指引](https://developers.openai.com/siw
 | `pnpm start`    | 启动已构建的桌面应用                               |
 | `pnpm format`   | 格式化工程代码，不修改原型和设计稿                 |
 
-自动测试使用本机 HTTP 回环、临时测试密钥和合成身份。桌面测试使用独立用户目录，窗口保持隐藏且不可聚焦，覆盖系统加密、跨进程恢复、退出、清理失败、账号切换、断网过期、临时 Git 项目、独立预览、Vite 服务、12 项键盘走查、弹窗退场与预览保留、慢加载骨架屏和失败重试、记录恢复和偏好隔离。真实账号授权需单独在系统浏览器完成。当前构建不包含签名安装包。
+自动测试使用本机 HTTP 回环、临时测试密钥和合成身份。桌面测试使用独立用户目录，窗口保持隐藏且不可聚焦，覆盖系统加密、跨进程恢复、退出、清理失败、账号切换、断网过期、临时 Git 项目、独立预览、Vite 服务、12 项键盘走查、弹窗退场与预览保留、慢加载骨架屏和失败重试、记录恢复和偏好隔离。模型目录、凭据轮换和用量页跳转使用合成响应验证。真实账号授权需单独在系统浏览器完成。当前构建不包含签名安装包。

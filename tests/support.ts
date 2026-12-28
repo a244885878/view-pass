@@ -71,6 +71,9 @@ export async function authorize(
           case 'https://auth.openai.com/api/accounts/oauth/token':
             return Response.json({
               id_token: idToken,
+              access_token: plan ? 'synthetic-model-grant' : undefined,
+              expires_in: 3600,
+              token_type: 'Bearer',
               refresh_token: renewable ? 'offline-test' : undefined,
               scope: 'openid profile email' + (plan ? ' chatgpt.tokens.use.direct' : ''),
             })

@@ -59,7 +59,11 @@ export function useDialog<T>() {
   }, [present, setOverlays])
 
   function dismiss(after?: () => void) {
-    if (item?.closing) return
+    if (item?.closing) {
+      // 点击气泡外的按钮时，pointerdown 先触发关闭，随后的 click 才指明下一步。
+      if (after && !item.after) setItem({ ...item, after })
+      return
+    }
     if (!item || live) {
       if (item) setItem(undefined)
       after?.()

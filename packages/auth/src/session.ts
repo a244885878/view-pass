@@ -9,6 +9,7 @@ import {
   type VerifiedIdentity,
 } from './identity'
 import type { IdentityProvider } from './openai'
+import { ModelError, type PlanModel } from './models'
 
 interface Accounts {
   profiles: Registration[]
@@ -33,7 +34,9 @@ interface Active {
   owner: AbortController
   access: AbortController
   revocable: VerifiedIdentity
-  refreshing: boolean
+  refreshing?: Promise<void>
+  readingModels?: Promise<PlanModel[]>
+  selectable?: PlanModel[]
   refreshAt: number
 }
 
@@ -123,6 +126,57 @@ export class AuthSession {
     return { partition: partition(this.active.identity), signal: this.active.access.signal }
   }
 
+  async models(sessionId: string) {
+    this.requireAccount(sessionId)
+    const active = this.active!
+    if (!active.identity.planGranted) throw new ModelError('当前账号未授权使用 ChatGPT 套餐。')
+    return (active.readingModels ??= this.readModels(sessionId, active).finally(() => {
+      active.readingModels = undefined
+    }))
+  }
+
+  private async readModels(sessionId: string, active: Active) {
+    active.selectable = undefined
+    // 恢复出的旧会话只有刷新凭据。目录和身份续期复用同一次轮换，避免消耗两次刷新令牌。
+    if (active.refreshing) await active.refreshing
+    else if (!active.identity.planAccess || active.identity.planAccess.expiresAt <= Date.now()) {
+      if (!active.identity.refreshToken)
+        throw new ModelError('请重新登录，以便读取当前账号的模型。')
+      if ((active.identity.refreshAfter ?? 0) > Date.now())
+        throw new ModelError('暂时无法续期，请稍后刷新模型列表，或重新登录当前账号。')
+      active.refreshing = this.renew(active)
+      await active.refreshing
+    }
+    const { signal } = this.requireAccount(sessionId)
+    const access = active.identity.planAccess
+    if (!active.identity.planGranted) throw new ModelError('当前账号没有套餐授权。')
+    if (!access || access.expiresAt <= Date.now())
+      throw new ModelError('暂时无法获取模型访问凭据，请稍后重试或重新登录。')
+    const items = await this.provider.models(access.token, signal)
+    this.requireAccount(sessionId)
+    if (
+      active.identity.planAccess !== access ||
+      !active.identity.planGranted ||
+      access.expiresAt <= Date.now()
+    )
+      throw new ModelError('授权已更新，请刷新模型列表。')
+    active.selectable = items
+    return items
+  }
+
+  requireModel(sessionId: string, slug: string) {
+    this.requireAccount(sessionId)
+    const active = this.active!
+    const model = active.selectable?.find((item) => item.slug === slug)
+    if (
+      !model ||
+      !active.identity.planGranted ||
+      (active.identity.planAccess?.expiresAt ?? 0) <= Date.now()
+    )
+      throw new ModelError('模型不在当前可用列表中，请刷新后重新选择。')
+    return model
+  }
+
   cancel() {
     if (this.snapshot.status === 'pending') this.lock('cancelled')
   }
@@ -201,7 +255,6 @@ export class AuthSession {
       access: new AbortController(),
       revocable: identity,
       id: randomUUID(),
-      refreshing: false,
       refreshAt: this.refreshTime(identity),
     }
     this.active = active
@@ -256,11 +309,10 @@ export class AuthSession {
         Math.min(2_147_483_647, Math.max(1, wakeAt - now)),
       )
     }
-    if (!active.refreshing && now >= active.refreshAt) void this.renew(active)
+    if (!active.refreshing && now >= active.refreshAt) active.refreshing = this.renew(active)
   }
 
   private async renew(active: Active) {
-    active.refreshing = true
     const previous = active.identity
     const signal = active.owner.signal
     const persist = async (next: VerifiedIdentity) => {
@@ -275,6 +327,7 @@ export class AuthSession {
         if (!ok) throw new AuthError('storage')
       }
       if (active.identity.expiresAt <= Date.now()) active.access.abort()
+      active.selectable = undefined
       active.identity = next
     }
     try {
@@ -283,10 +336,13 @@ export class AuthSession {
       if (next !== active.identity) await persist(next)
       if (signal.aborted) return
       // 仅轮换 API 凭据不能延长已验证身份，更不能陷入续期循环。
+      const scheduled = this.refreshTime(next)
       active.refreshAt =
         next.expiresAt > previous.expiresAt
-          ? Math.max(Date.now() + 1000, this.refreshTime(next))
-          : Infinity
+          ? Math.max(Date.now() + 1000, scheduled)
+          : scheduled > Date.now()
+            ? scheduled
+            : Infinity
     } catch (error) {
       if (signal.aborted) return
       const issue = error instanceof AuthError ? error.issue : 'network'
@@ -294,9 +350,12 @@ export class AuthSession {
         return this.lock(this.forget(previous) ?? issue)
       }
       if (previous.expiresAt <= Date.now()) return this.lock('network')
-      active.refreshAt = previous.expiresAt
+      // 提前读取模型遇到断网时保留原定续期；到点失败才改为在过期时重试。
+      const retryAt = active.refreshAt > Date.now() ? active.refreshAt : previous.expiresAt
+      // 令牌已轮换但新身份还未验签时，服务端可能推迟了下一次可刷新时间。
+      active.refreshAt = Math.max(retryAt, active.identity.refreshAfter ?? 0)
     }
-    active.refreshing = false
+    active.refreshing = undefined
     this.check(active)
   }
 }

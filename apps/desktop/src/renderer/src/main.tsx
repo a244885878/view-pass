@@ -1,4 +1,4 @@
-import { StrictMode, useState } from 'react'
+import { StrictMode, useRef, useState } from 'react'
 import zhCN from 'antd/locale/zh_CN'
 import { createRoot } from 'react-dom/client'
 import { Button, ConfigProvider, Modal, Select, Popover } from 'antd'
@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CircleAlert,
   Info,
+  SlidersHorizontal,
   LogOut,
   Settings,
   ShieldCheck,
@@ -15,7 +16,7 @@ import type { AuthState, SignInIssue, SignedIn } from '@viewpass/shared'
 import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
 import { AccountSkeleton, SessionSkeleton } from './Loading'
-import { SettingsDialog } from './workspace/SettingsDialog'
+import { SettingsDialog, type SettingsTab } from './workspace/SettingsDialog'
 import { Library } from './workspace/Library'
 import { PreviewLayerProvider, useDialog, useMenuAction } from './workspace/overlays'
 import { version } from '../../../package.json'
@@ -140,11 +141,18 @@ function Workbench({
   requestLogout: () => void
   confirming: boolean
 }) {
-  const settings = useDialog<true>()
+  const settings = useDialog<SettingsTab>()
   const account = useDialog<true>()
+  const accountButton = useRef<HTMLButtonElement>(null)
+  function openModels() {
+    account.dismiss(() => {
+      // 触发弹窗的菜单项已随气泡隐藏，让 Modal 记录仍可见的焦点返回位置。
+      accountButton.current?.focus({ preventScroll: true })
+      settings.show('models')
+    })
+  }
   function openSettings() {
-    account.dismiss()
-    settings.show(true)
+    account.dismiss(() => settings.show('general'))
   }
   useMenuAction('settings', openSettings)
   return (
@@ -174,10 +182,13 @@ function Workbench({
                   ? '已加密保存会话，可在下次启动时恢复。'
                   : '系统加密存储不可用，关闭后需重新登录。'}
               </p>
+              <Button block icon={<SlidersHorizontal size={15} />} onClick={openModels}>
+                模型与用量
+              </Button>
             </div>
           }
         >
-          <button className="account" aria-label="ChatGPT 账号与授权">
+          <button ref={accountButton} className="account" aria-label="ChatGPT 账号与授权">
             <span className="accountName">{session.displayName}</span>
             <span className="accountStatus">
               {session.planGranted ? '套餐已授权' : '未授权套餐'}
@@ -202,6 +213,8 @@ function Workbench({
       />
       {settings.value && (
         <SettingsDialog
+          initialTab={settings.value}
+          planGranted={session.planGranted}
           account={session.account}
           sessionId={session.sessionId}
           visibility={settings.visibility}
