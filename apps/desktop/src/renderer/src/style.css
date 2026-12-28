@@ -187,11 +187,13 @@ details p {
 }
 
 .workbench {
+  grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
 }
 .workbench > header {
+  min-width: 0;
   display: flex;
   align-items: center;
   padding: 12px 22px;

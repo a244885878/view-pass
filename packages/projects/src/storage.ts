@@ -23,7 +23,7 @@ export class Records<T extends { id: string; revision: number }> {
   ) {}
 
   private path(id: string) {
-    if (!/^[a-f\d-]{36}$/.test(id)) throw new ProjectError('记录标识无效。')
+    if (id !== 'preferences' && !/^[a-f\d-]{36}$/.test(id)) throw new ProjectError('记录标识无效。')
     return join(this.directory, id + '.json')
   }
 

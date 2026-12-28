@@ -1,0 +1,35 @@
+.preferences {
+  display: grid;
+  gap: 20px;
+  padding: 0 2px 6px 0;
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+  color: var(--ink);
+  line-height: 1.65;
+}
+.preferences p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--quiet);
+}
+.preferenceGroup {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.preferenceGroup h3 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.preferenceRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 32px;
+}
+.preferenceRow p {
+  margin-top: 3px;
+}
+.preferenceRow .ant-switch {
+  flex: none;
+  margin-top: 2px;
+}

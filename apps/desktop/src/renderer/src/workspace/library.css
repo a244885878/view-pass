@@ -1,3 +1,24 @@
+.reviewSummary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px 14px;
+  margin-top: 12px;
+  color: var(--quiet);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.reviewSummary span:first-child {
+  padding: 2px 8px;
+  background: var(--faint);
+  border-radius: 6px;
+  font-weight: 550;
+  color: var(--iris);
+}
+.reviewSummary span.confirmed:first-child {
+  background: #e4f6ee;
+  color: #157052;
+}
 .library {
   position: relative;
   min-height: 0;

@@ -80,7 +80,7 @@
 
 导入项目后先在本机识别页面，用户可再请求 ChatGPT 建议模块划分并选择采纳。选定页面后，可按问题请求分析、修复或改动，先在隔离副本预览差异，应用到原目录需另行确认。
 
-默认只在 ViewPass 中组织任务，不创建或续写用户的 ChatGPT 对话或 Codex 持久线程。设置中按账号独立控制两种去向，初始均关闭，切换账号不可继承。打开后仍须逐次核对项目、页面、材料和发送范围。关闭后不补发旧任务。
+默认只在 ViewPass 中组织任务，不创建或续写用户的 ChatGPT 对话或 Codex 持久线程。v0.1.4 已在设置中按账号独立保存两种偏好，初始均关闭，切换账号不可继承。当前没有外发能力，开启偏好不会创建对话。打开后仍须逐次核对项目、页面、材料和发送范围。关闭后不补发旧任务。
 
 - **ChatGPT**　开启后希望以普通对话继续。当前开源登录的套餐请求要求 `store: false`，不支持 `conversation`，登录也不提供用户对话访问权。只能在有官方支持的交接方式时启用对应入口。转交未确认时只允许用户预览或复制材料，不标记已同步。[套餐接口限制](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations) · [登录能力](https://developers.openai.com/siwc/token-sharing-open-source)
 - **Codex**　开启后按选定的本机项目目录和名称复用或创建对应项目，再为任务创建命名线程。核对项目路径，避免重名误归属。线程创建、命名和桌面项目归组分别验证，未确认归组时不得报告项目已创建。[Codex App Server](https://developers.openai.com/codex/app-server/)

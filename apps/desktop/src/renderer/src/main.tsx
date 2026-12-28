@@ -1,4 +1,5 @@
 import { StrictMode, useState } from 'react'
+import zhCN from 'antd/locale/zh_CN'
 import { createRoot } from 'react-dom/client'
 import { Button, ConfigProvider, Modal, Spin, Select, Popover } from 'antd'
 import {
@@ -8,11 +9,13 @@ import {
   Info,
   LoaderCircle,
   LogOut,
+  Settings,
   ShieldCheck,
 } from 'lucide-react'
 import type { AuthState, SignInIssue, SignedIn } from '@viewpass/shared'
 import { cancel, connect, signIn, signOut, useSession } from './session'
 import { Showcase } from './Showcase'
+import { SettingsDialog } from './workspace/SettingsDialog'
 import { Library } from './workspace/Library'
 import { version } from '../../../package.json'
 import logo from '../../../resources/viewpass.svg'
@@ -134,12 +137,14 @@ function Waiting() {
 
 function Workbench({ session }: { session: SignedIn }) {
   const [confirm, setConfirm] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   return (
     <main className="workbench">
       <title>ViewPass · 工作台</title>
       <header>
         <Brand />
+        <div id="projectContext" />
         <Popover
           open={accountOpen}
           onOpenChange={setAccountOpen}
@@ -150,7 +155,9 @@ function Workbench({ session }: { session: SignedIn }) {
               <strong>{session.displayName}</strong>
               <p>本机账号 {session.account + 1} · 已验证身份</p>
               <p>{session.planGranted ? '已授权使用 ChatGPT 套餐' : '未授权使用套餐'}</p>
-              <p className="accountNote">本版仅供人工审查，不会调用 AI。</p>
+              <p className="accountNote">
+                本版只在本机审查，不调用 AI，也不会创建 ChatGPT 或 Codex 对话。
+              </p>
               <p className="accountNote">
                 {session.persistent
                   ? '已加密保存会话，可在下次启动时恢复。'
@@ -167,11 +174,28 @@ function Workbench({ session }: { session: SignedIn }) {
             <ChevronDown size={15} />
           </button>
         </Popover>
+        <Button
+          type="text"
+          aria-label="设置"
+          title="设置"
+          icon={<Settings size={18} />}
+          onClick={() => {
+            setAccountOpen(false)
+            setSettings(true)
+          }}
+        />
         <Button icon={<LogOut size={16} />} onClick={() => setConfirm(true)}>
           退出登录
         </Button>
       </header>
-      <Library sessionId={session.sessionId} obscured={accountOpen || confirm} />
+      <Library sessionId={session.sessionId} obscured={accountOpen || confirm || settings} />
+      {settings && (
+        <SettingsDialog
+          account={session.account}
+          sessionId={session.sessionId}
+          close={() => setSettings(false)}
+        />
+      )}
       <Modal
         open={confirm}
         centered
@@ -181,7 +205,7 @@ function Workbench({ session }: { session: SignedIn }) {
         onOk={() => signOut(session.sessionId)}
         onCancel={() => setConfirm(false)}
       >
-        退出会清除本机登录凭据。下次可重新登录此账号，或选择其他账号和工作区。
+        退出会清除本机登录凭据。项目和审查进度将保留在本机，重新登录同一账号即可继续。
       </Modal>
     </main>
   )
@@ -225,6 +249,7 @@ connect()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ConfigProvider
+      locale={zhCN}
       theme={{ token: { colorPrimary: '#5649df', borderRadius: 8, fontFamily: 'inherit' } }}
     >
       <App />

@@ -11,7 +11,7 @@ import {
   type Projects,
   type Site,
 } from '@viewpass/projects'
-import type { Input, PreviewState } from '@viewpass/projects/contracts'
+import type { Input, PreviewState, ReviewItem } from '@viewpass/projects/contracts'
 import { channels } from '@viewpass/shared'
 
 export const scheme = 'viewpass-site'
@@ -102,7 +102,8 @@ export class Preview {
       view.setVisible(false)
       return
     }
-    const { scale, ...rect } = bounds
+    const { scale, x, y, width, height } = bounds
+    const rect = { x, y, width, height }
     const size = this.win.getContentBounds()
     if (rect.x + rect.width > size.width + 1 || rect.y + rect.height > size.height + 1) {
       view.setVisible(false)
@@ -111,6 +112,54 @@ export class Preview {
     view.setBounds(rect)
     view.webContents.setZoomFactor(scale)
     view.setVisible(run.state.status === 'ready')
+  }
+
+  // 审查记录由主进程写入。界面只能引用当前画面，不能自行声明页面已通过核对。
+  async prove(key: Input<'openReview'>, item: ReviewItem, runId: string) {
+    const run = this.run
+    const page = run?.state
+    const view = run?.view
+    const web = view?.webContents
+    const invalid = new ProjectError('当前画面与审查项不匹配或尚未就绪，请回到本项并重新核对。')
+    if (!run || !view || !web || !page) throw invalid
+    const check = () => {
+      if (
+        this.run !== run ||
+        page !== run.state ||
+        run.controller.signal.aborted ||
+        key.projectId !== run.input.projectId ||
+        key.versionId !== run.input.versionId ||
+        page.runId !== runId ||
+        page.status !== 'ready' ||
+        !page.verified ||
+        page.route !== item.route ||
+        run.bounds?.device !== item.width ||
+        web.isDestroyed() ||
+        web.isLoadingMainFrame() ||
+        !view.getVisible()
+      )
+        throw invalid
+      const url = new URL(web.getURL())
+      if (url.protocol !== scheme + ':' || url.pathname + url.search + url.hash !== item.route)
+        throw invalid
+    }
+    check()
+    try {
+      await run.site?.verify?.()
+    } catch (error) {
+      this.fail(run, error)
+      throw error
+    }
+    check()
+    const actual = await web.executeJavaScriptInIsolatedWorld(1001, [
+      {
+        code: `document.body && !document.querySelector('vite-error-overlay') &&
+        (document.body.innerText.trim() || document.body.querySelector('img,canvas,svg,video,input,button'))
+        ? window.innerWidth : 0`,
+      },
+    ])
+    if (!actual || Math.abs(actual - (item.width || run.bounds?.width || 0)) > 1) throw invalid
+    return check
   }
 
   async start(input: Input<'preview'>) {

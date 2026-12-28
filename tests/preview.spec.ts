@@ -75,6 +75,7 @@ test('示例使用真实独立页面，两个路由和手机布局可交互，�
         shown: true,
         dom: { heading: '山野水彩插画课', bridge: false, node: false, overflow: false },
       })
+    await expect(win.getByRole('button', { name: '通过并下一项' })).toBeEnabled()
     await screenshot(win, 'stage')
     await captureSite(app, 'course')
     expect(await clickSite(app, '查看课程')).toBe(true)
@@ -82,6 +83,7 @@ test('示例使用真实独立页面，两个路由和手机布局可交互，�
     await expect
       .poll(() => site(app))
       .toMatchObject({ dom: { title: '山野水彩插画课 · 森屿学社' } })
+    await expect(win.getByRole('button', { name: '通过并下一项' })).toBeDisabled()
     await win.getByLabel('手机 390 像素').click()
     await expect.poll(() => site(app)).toMatchObject({ dom: { width: 390, overflow: false } })
     expect(await clickSite(app, '预约试听')).toBe(true)
@@ -93,7 +95,7 @@ test('示例使用真实独立页面，两个路由和手机布局可交互，�
     await expect(win.getByRole('textbox', { name: '站内路径' })).toHaveValue(
       '/courses/1?panel=success',
     )
-    await win.getByRole('button', { name: '课程目录' }).click()
+    await win.getByRole('button', { name: '课程目录 · 手机', exact: true }).click()
     await expect
       .poll(() => site(app))
       .toMatchObject({
@@ -177,14 +179,18 @@ test('T14 固定副本、服务版本校验、网络隔离、退出保留原服�
     await pickFolder(app, root)
     await win.getByRole('button', { name: '添加本地项目' }).click()
     await win.getByRole('button', { name: '创建版本' }).click()
-    await win.getByRole('button', { name: '打开预览' }).click()
+    await win.getByRole('button', { name: '开始审查' }).click()
     await expect
       .poll(() => site(app))
       .toMatchObject({ shown: true, dom: { heading: '固定首页', bridge: false, node: false } })
-    await win.getByRole('button', { name: '/second.html' }).click()
+    await win.getByRole('button', { name: '通过并下一项' }).click()
+    await expect(win.getByText('已审 1/2')).toBeVisible()
     await expect
       .poll(() => site(app))
       .toMatchObject({ shown: true, dom: { heading: '提交中的第二页' } })
+    await win.getByRole('button', { name: '撤销', exact: true }).click()
+    await expect(win.getByText('已审 0/2')).toBeVisible()
+    await expect(win.getByRole('textbox', { name: '站内路径' })).toHaveValue('/')
     await win.getByRole('button', { name: '连接本机服务' }).click()
     const dialog = win.getByRole('dialog')
     await dialog.getByRole('textbox', { name: '本机地址' }).fill(origin)
@@ -200,6 +206,15 @@ test('T14 固定副本、服务版本校验、网络隔离、退出保留原服�
       .poll(() => site(app))
       .toMatchObject({ shown: true, dom: { heading: '本机服务', node: false, bridge: false } })
     await expectBackground(app)
+    // 页面已打开后工作区才变化，保存“通过”仍要重新检查。
+    writeFileSync(localFile, '<h1>审查途中改变</h1>')
+    await win.getByRole('button', { name: '通过并下一项' }).click()
+    await expect(win.locator('.previewError')).toContainText('无法确认开发服务工作区')
+    await expect(win.getByText('已审 0/2')).toBeVisible()
+    expect(readFileSync(localFile, 'utf8')).toContain('审查途中改变')
+    writeFileSync(localFile, home)
+    await win.getByRole('button', { name: '重载记录' }).click()
+    await expect(win.getByRole('button', { name: '通过并下一项' })).toBeEnabled()
     const address = win.getByRole('textbox', { name: '站内路径' })
     await address.fill('/observe')
     await address.press('Enter')
@@ -225,6 +240,7 @@ test('T14 固定副本、服务版本校验、网络隔离、退出保留原服�
     await expect
       .poll(() => requests)
       .toEqual([
+        'GET /',
         'GET /',
         'GET /observe',
         'GET /incomplete',
@@ -311,7 +327,7 @@ test('临时 React + Vite 项目可以加载优化依赖，未提供版本标识
     await pickFolder(app, root)
     await win.getByRole('button', { name: '添加本地项目' }).click()
     await win.getByRole('button', { name: '创建版本' }).click()
-    await win.getByRole('button', { name: '打开预览' }).click()
+    await win.getByRole('button', { name: '开始审查' }).click()
     await expect(win.getByText(/这个入口需要编译/)).toBeVisible()
     await win.getByRole('button', { name: '连接本机服务' }).click()
     const dialog = win.getByRole('dialog')
@@ -325,6 +341,7 @@ test('临时 React + Vite 项目可以加载优化依赖，未提供版本标识
         dom: { heading: '我的课程', color: 'rgb(28, 80, 126)', bridge: false, node: false },
       })
     await expect(win.getByText(/服务未提供提交标识/)).toBeVisible()
+    await expect(win.getByRole('button', { name: '确认通过' })).toBeDisabled()
     await expectBackground(app)
   } finally {
     if (server.exitCode === null && server.signalCode === null) {

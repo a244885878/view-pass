@@ -182,5 +182,7 @@ export class Projects {
   }
 }
 
+export { AccountPreferences } from './preferences'
+export { Reviews } from './review'
 export { builtInSite, commitSite, routePath, type Site } from './site'
 export { serviceSite, VersionMismatchError } from './service'

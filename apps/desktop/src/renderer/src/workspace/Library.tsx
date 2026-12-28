@@ -12,7 +12,13 @@ import {
   Search,
   Tag,
 } from 'lucide-react'
-import type { Project, Repository, Version } from '@viewpass/projects/contracts'
+import type {
+  Project,
+  Repository,
+  Review,
+  ReviewSummary,
+  Version,
+} from '@viewpass/projects/contracts'
 import { art } from '../illustrations'
 import { EditVersion, Sha, VersionDialog } from './VersionDialog'
 import { client, failure, formatDate, sourceLabel } from './client'
@@ -49,7 +55,8 @@ function Cover() {
 
 type Dialog = { repo: Repository; project?: Project } | { project: Project; version: Version }
 export function Library({ sessionId, obscured }: { sessionId: string; obscured: boolean }) {
-  const [opened, setOpened] = useState<{ project: Project; version: Version }>()
+  const [opened, setOpened] = useState<{ project: Project; version: Version; initial: Review }>()
+  const [progress, setProgress] = useState<ReviewSummary[]>([])
   const api = useMemo(() => client(sessionId), [sessionId])
   const [projects, setProjects] = useState<Project[]>()
   const [selected, select] = useState<string>()
@@ -57,13 +64,58 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
-  const load = useCallback(() => {
-    setError('')
-    void api('list', {})
-      .then(setProjects)
-      .catch((e) => setError(failure(e)))
-  }, [api])
-  useEffect(load, [load])
+  const begin = useCallback(
+    async (project: Project, version: Version) => {
+      setError('')
+      setBusy(true)
+      try {
+        const initial = await api('openReview', { projectId: project.id, versionId: version.id })
+        select(project.id)
+        setOpened({ project, version, initial })
+      } catch (e) {
+        setError(failure(e))
+      } finally {
+        setBusy(false)
+      }
+    },
+    [api],
+  )
+  const load = useCallback(
+    async (restore = false) => {
+      setError('')
+      setBusy(true)
+      try {
+        const list = await api('list', {})
+        setProjects(list)
+        const stats = await api('progress', {})
+        setProgress(stats)
+        if (restore && stats[0]) {
+          const last = stats[0]
+          const project = list.find((p) => p.id === last.projectId)
+          const version = project?.versions.find((v) => v.id === last.id)
+          if (project && version) {
+            select(project.id)
+            if (last.active && (await api('preferences', {})).resumeReview)
+              await begin(project, version)
+          }
+        }
+      } catch (e) {
+        setError(failure(e))
+      } finally {
+        setBusy(false)
+      }
+    },
+    [api, begin],
+  )
+  useEffect(() => {
+    let current = true
+    queueMicrotask(() => {
+      if (current) void load(true)
+    })
+    return () => {
+      current = false
+    }
+  }, [load])
   async function choose(project?: Project) {
     if (busy || dialog) return
     setBusy(true)
@@ -89,7 +141,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
     try {
       const project = await api('example', {})
       saved(project)
-      setOpened({ project, version: project.versions[0]! })
+      await begin(project, project.versions[0]!)
     } catch (e) {
       setError(failure(e))
     } finally {
@@ -117,7 +169,10 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
         {...opened}
         sessionId={sessionId}
         obscured={obscured}
-        close={() => setOpened(undefined)}
+        close={() => {
+          setOpened(undefined)
+          void load()
+        }}
       />
     )
   const example = project?.root === 'viewpass:academy'
@@ -130,7 +185,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
           type="error"
           title={error}
           action={
-            <Button onClick={load} size="small">
+            <Button onClick={() => void load()} size="small">
               刷新列表
             </Button>
           }
@@ -245,6 +300,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
             </div>
             <ol className="versionList">
               {project.versions.map((v) => {
+                const stat = progress.find((s) => s.id === v.id)
                 const Icon =
                   v.source.kind === 'commit'
                     ? GitCommitHorizontal
@@ -274,15 +330,31 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
                       </div>
                       <p>{v.subject || '无提交说明'}</p>
                       {v.note && <p className="versionNote">{v.note}</p>}
+                      {stat && (
+                        <div className="reviewSummary">
+                          <span className={stat.done ? 'confirmed' : ''}>
+                            {stat.done ? '已确认完成' : '已审'} {stat.passed}/{stat.total}
+                          </span>
+                          {!!stat.blocked && <span>{stat.blocked} 项受阻</span>}
+                          <span>
+                            {stat.done
+                              ? '全部通过'
+                              : stat.passed === stat.total
+                                ? '待勾选模块'
+                                : '上次停在 ' + stat.current}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div className="versionInfo">
                       <Button
                         type="primary"
                         ghost
                         icon={<Play size={14} />}
-                        onClick={() => setOpened({ project, version: v })}
+                        disabled={busy}
+                        onClick={() => void begin(project, v)}
                       >
-                        打开预览
+                        {stat ? (stat.done ? '查看审查' : '继续审查') : '开始审查'}
                       </Button>
                       <time dateTime={new Date(v.createdAt).toISOString()}>
                         创建于 {formatDate(v.createdAt)}

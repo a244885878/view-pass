@@ -1,127 +1,387 @@
+#projectContext,
+#projectContext button,
+.headerVersion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+#projectContext:empty {
+  display: none;
+}
+#projectContext {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+  gap: 12px;
+}
+#projectContext button {
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 550;
+  padding: 5px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+#projectContext button:hover,
+.headerVersion {
+  background: #f4f5fa;
+}
+.headerVersion {
+  padding: 5px 10px;
+  font-size: 13px;
+  max-width: 320px;
+  border-radius: 6px;
+  color: #454d63;
+}
+#projectContext span:not(.headerVersion) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+.headerVersion code {
+  font-size: 12px;
+  color: var(--quiet);
+}
 .studio {
   display: grid;
   min-height: 0;
-  grid-template-columns: 236px minmax(0, 1fr);
+  min-width: 0;
+  grid-template-columns: 236px minmax(0, 1fr) 246px;
   grid-template-rows: minmax(0, 1fr);
-  --canvas: #f2f3f9;
-  --side: #fbfbfe;
-  --passed: #14845f;
-  --blocked: #a45a1e;
+  --canvas: #f3f4f9;
 }
-.pageNav {
+.studio,
+.reviewOverlay {
+  --passed: #147a59;
+  --blocked: #a5531e;
+}
+.reviewDirectory,
+.reviewInspector {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  background: var(--side);
+  color: var(--ink);
+}
+.reviewDirectory {
+  background: #fbfbfe;
   border-right: 1px solid var(--line);
-  padding: 14px 12px;
 }
-.pageNav .backToLibrary {
-  align-self: flex-start;
-  font-size: 13px;
-  color: var(--quiet);
-  margin: 0 0 17px;
+.reviewInspector {
+  border-left: 1px solid var(--line);
 }
-.pageNav h2 {
-  font-size: 17px;
-  margin: 0 10px 6px;
-  word-break: break-word;
-}
-.studioVersion {
+.directoryTitle,
+.inspectorHeading,
+.itemState,
+.moduleChecklist > div:first-child,
+.progressCount,
+.checkModule {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: 0 10px 22px;
-  font-size: 13px;
+  justify-content: space-between;
+  gap: 10px;
+}
+.directoryTitle,
+.inspectorHeading {
+  height: 58px;
+  flex: none;
+  padding-inline: 18px;
+}
+.directoryTitle h2,
+.inspectorHeading h2,
+.pageBar h2 {
+  font-size: 16px;
+  font-weight: 630;
+  letter-spacing: -0.15px;
+}
+.directoryTitle button {
   color: var(--quiet);
 }
-.studioVersion code {
-  font-size: 12px;
-}
-.studioVersion span,
-.pageLinks button span,
-.statusBar span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pageNav h3 {
+.reviewDirectory > .ant-input-affix-wrapper {
+  margin: 0 14px 10px;
+  width: auto;
   font-size: 13px;
-  color: #5a6279;
-  margin: 0 0 10px;
-  padding: 20px 10px 0;
-  border-top: 1px solid var(--line);
-  font-weight: 550;
+  min-height: 34px;
+  flex: none;
+  border-color: #dfe2eb;
+  box-shadow: none;
 }
-.pageNav h3 span {
-  float: right;
-  font-size: 12px;
+.reviewDirectory .ant-input-prefix {
+  color: #848aa0;
+  margin-right: 8px;
 }
-.pageLinks {
-  overflow: auto;
+.directoryScroll {
   flex: 1;
   min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 12px;
 }
-.pageLinks button {
-  border: 0;
+.directoryScroll > p {
+  color: var(--quiet);
+  text-align: center;
+  margin-top: 28px;
+}
+.directoryGroup + .directoryGroup {
+  margin-top: 9px;
+}
+.entryLink,
+.groupHeading {
   display: flex;
   align-items: center;
-  color: #454d66;
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
   gap: 10px;
-  padding: 11px 12px;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: #464f68;
   width: 100%;
   border-radius: 7px;
-  background: none;
-  margin-bottom: 4px;
+  text-align: left;
+  font: inherit;
+  padding: 0 11px;
+  height: 36px;
+  font-size: 13px;
 }
-.pageLinks button:hover {
-  background: #eff1f8;
+.entryLink {
+  margin-top: 2px;
+  padding-left: 16px;
 }
-.pageLinks button[aria-current='true'] {
-  color: var(--iris);
+.entryLink span,
+.groupHeading b,
+.pageBar h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: auto;
+  min-width: 0;
+}
+.groupHeading {
+  color: #292e42;
+  height: 39px;
+  gap: 7px;
+  font-size: 14px;
+}
+.entryLink > svg:first-child {
+  color: #79829b;
+}
+.entryLink:hover,
+.groupHeading:hover {
+  background: #f0f1f9;
+}
+.entryLink[aria-current='true'] {
   background: var(--faint);
-  font-weight: 550;
+  font-weight: 580;
+  color: var(--iris);
 }
-.serviceForm {
+.entryLink[aria-current='true'] > svg:first-child,
+.entryLink[aria-current='true'] > .review-todo {
+  color: var(--iris);
+}
+.reviewDirectory small,
+.reviewInspector small,
+.inspectorHeading span,
+.progressCount span {
+  color: var(--quiet);
+  font-size: 12px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.review-todo {
+  color: #8189a0;
+}
+.review-passed,
+.verifiedPreview,
+.confirmed {
+  color: var(--passed);
+}
+.review-skipped {
+  color: #896128;
+}
+.review-blocked {
+  color: var(--blocked);
+}
+.directoryFooter {
   display: grid;
-  gap: 16px;
-  margin: 16px 0 23px;
-  color: #545b70;
-  line-height: 1.75;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding: 12px;
 }
-.serviceForm label input.ant-input {
-  margin-top: 6px;
-}
-.projectNav .tryExample,
-.pageNav .serviceButton {
-  justify-content: flex-start;
+.directoryFooter .ant-btn,
+.projectNav .tryExample {
   color: #515973;
   font-size: 13px;
+  justify-content: flex-start;
 }
 .projectNav .tryExample {
   margin-top: 18px;
 }
-.stagePane {
+.inspectorHeading {
+  border-bottom: 1px solid var(--line);
+  height: 60px;
+}
+.progressSection,
+.itemReadout,
+.moduleChecklist {
+  padding: 19px 17px 20px;
+}
+.progressSection {
+  border-bottom: 1px solid var(--line);
+}
+.progressCount,
+.itemState {
+  font-size: 14px;
+}
+.progressLine {
+  height: 5px;
+  background: #ececf5;
+  overflow: hidden;
+  border-radius: 6px;
+  margin: 13px 0 17px;
+}
+.progressLine i {
+  height: 100%;
+  background: var(--iris);
+  display: block;
+  border-radius: 6px;
+  transition: width 0.24s ease;
+}
+.progressLine i.done {
+  background: var(--passed);
+}
+.resultTotals {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 0;
+  background: #fafbfe;
+  text-align: center;
+}
+.resultTotals > * {
+  font: inherit;
+  font-size: 12px;
+  color: var(--quiet);
+  background: none;
+  border: 0;
+  line-height: 1.55;
+  padding: 0;
+}
+.resultTotals button {
+  border-left: 1px solid var(--line);
+}
+.resultTotals button:enabled {
+  cursor: pointer;
+}
+.resultTotals b {
+  display: block;
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.resultTotals button:enabled:hover,
+.resultTotals button:enabled:hover b {
+  color: var(--iris);
+}
+.inspectorBody {
+  flex: 1;
+  min-height: 96px;
+  overflow: auto;
+}
+.itemReadout {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.itemState span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+}
+.itemReadout h3 {
+  margin: 18px 0 5px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.itemReadout p,
+.moduleChecklist p {
+  color: var(--quiet);
+  line-height: 1.75;
+}
+.itemReadout p.itemHint {
+  margin-top: 12px;
+  color: #50576c;
+}
+.itemReadout .itemReason {
+  margin-top: 12px;
+  background: #fff5e8;
+  padding: 9px 12px;
+  border-radius: 7px;
+  white-space: pre-wrap;
+  color: #93511f;
+}
+.itemReadout .ant-btn {
+  margin-top: 10px;
+  padding-left: 0;
+  font-size: 13px;
+  color: var(--iris);
+}
+.moduleChecklist {
+  border-top: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.moduleRows {
+  margin-top: 10px;
+  max-height: 22vh;
+  overflow: auto;
+}
+.moduleChecklist p {
+  font-size: 12px;
+  margin-top: 8px;
+}
+.checkModule {
+  padding: 6px 0;
+}
+.checkModule .ant-checkbox-wrapper {
+  font-size: 13px;
   min-width: 0;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+.checkModule .ant-checkbox-wrapper-disabled span {
+  color: #626b82;
+}
+.checkModule.confirmed .ant-checkbox-checked .ant-checkbox-inner {
+  background: var(--passed);
+  border-color: var(--passed);
+}
+.stagePane {
+  grid-template-columns: minmax(0, 1fr);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
 }
 .pageBar,
-.statusBar {
+.reviewControls {
   display: flex;
   align-items: center;
-  gap: 15px;
   min-width: 0;
-  padding-inline: 20px;
-  background: white;
+  gap: 14px;
+  padding: 0 19px;
 }
 .pageBar {
   height: 60px;
-  justify-content: space-between;
   border-bottom: 1px solid var(--line);
+}
+.pageBar h2 {
+  max-width: 26%;
+  margin: 0;
+}
+.pageBar .compactDirectory,
+.pageBar .compactInspector {
+  display: none;
 }
 .routeBox {
   display: flex;
@@ -193,33 +453,25 @@
     0 5px 19px #24264a0c;
   overflow: hidden;
 }
+
 .viewportInfo,
-.statusBar span:first-child {
+.origin {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
   color: var(--quiet);
 }
-.statusBar {
-  height: 52px;
-  font-size: 13px;
-  color: var(--quiet);
-  border-top: 1px solid var(--line);
+.viewportInfo {
+  font-variant-numeric: tabular-nums;
 }
-.statusBar span:first-child {
-  font-weight: 550;
-  flex: none;
+.origin {
+  margin-left: 6px;
+  border-left: 1px solid #cdd0de;
+  padding-left: 14px;
 }
-.statusBar span.verifiedPreview {
+.origin.verifiedPreview {
   color: var(--passed);
-}
-.statusBar span:nth-child(2) {
-  margin-right: auto;
-}
-.statusBar span:last-child:not(:nth-child(2)) {
-  max-width: 30%;
-  font-size: 12px;
 }
 .previewError {
   text-align: center;
@@ -238,61 +490,166 @@
   line-height: 1.8;
   margin-bottom: 18px;
 }
-.pageBar .compactBack,
-.pageBar .compactService {
-  display: none;
+
+.stageMessages:empty {
+  height: 0;
 }
-@media (max-width: 880px) {
+.warningLine,
+.returnLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 16px;
+  font-size: 13px;
+}
+.warningLine {
+  color: #8c4b1b;
+  background: #fffaed;
+}
+.returnLine {
+  background: #f3f2ff;
+  color: #42416e;
+}
+.returnLine span {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.returnLine button.ant-btn {
+  font-size: 13px;
+  padding-inline: 3px;
+  height: 25px;
+  color: var(--iris);
+}
+.reviewError {
+  margin: 8px;
+  overflow-wrap: anywhere;
+}
+.reviewControls {
+  gap: 6px;
+  min-height: 67px;
+  border-top: 1px solid var(--line);
+}
+.reviewControls .ant-btn-text {
+  font-size: 13px;
+  color: #414a63;
+  gap: 7px;
+  padding: 0 10px;
+}
+.reviewControls .ant-btn-text:disabled {
+  color: #a8aebf;
+}
+.controlGap {
+  flex: 1;
+}
+.reviewControls .primaryDecision {
+  font-size: 14px;
+  padding: 0 16px;
+  height: 36px;
+  font-weight: 550;
+}
+.serviceForm {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 23px;
+  color: #545b70;
+  line-height: 1.75;
+}
+.serviceForm label input.ant-input {
+  margin-top: 6px;
+}
+
+.entryFields {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0;
+  color: #4c5369;
+  overflow-wrap: anywhere;
+}
+.entryFields > label,
+.entryFields > div:not(.ant-alert) {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+}
+.entryFields .ant-select {
+  width: 100%;
+}
+.entryFields p {
+  color: var(--quiet);
+  font-size: 13px;
+  margin-top: -9px;
+  line-height: 1.65;
+}
+.reviewOverlay .reviewDirectory,
+.reviewOverlay .reviewInspector {
+  height: min(670px, 78vh);
+  border: none;
+  background: #fff;
+}
+.reviewOverlay .directoryTitle,
+.reviewOverlay .inspectorHeading {
+  padding-right: 46px;
+}
+@media (max-width: 1180px) {
   .studio {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .pageNav {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 5px 12px;
-  }
-  .pageNav h2,
-  .pageNav h3,
-  .pageNav .backToLibrary,
-  .pageNav .serviceButton {
-    display: none;
-  }
-  .pageNav .studioVersion {
-    margin: 0 12px 0 0;
-    max-width: 30%;
-  }
-  .pageLinks {
-    display: flex;
-    gap: 5px;
-    flex-wrap: nowrap;
-  }
-  .pageLinks button {
-    margin: 0;
-    flex: none;
-    width: auto;
-    max-width: 220px;
-    padding: 6px 9px;
-    font-size: 13px;
+    grid-template-columns: 214px minmax(0, 1fr) 220px;
   }
   .pageBar,
-  .statusBar {
-    gap: 8px;
-    padding: 0 12px;
+  .reviewControls {
+    padding-inline: 14px;
+  }
+  .reviewControls .ant-btn-text {
+    padding: 0 6px;
+  }
+  .reviewCanvas {
+    padding: 18px 18px 12px;
+  }
+}
+@media (max-width: 1060px) {
+  .studio {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .studio > .reviewInspector {
+    display: none;
+  }
+  .pageBar .compactInspector {
+    display: inline-flex;
+    font-size: 13px;
+    padding-inline: 9px;
   }
   .pageBar {
-    height: 52px;
+    gap: 10px;
   }
-  .pageBar .compactBack,
-  .pageBar .compactService {
+}
+@media (max-width: 824px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio > .reviewDirectory {
+    display: none;
+  }
+  .pageBar .compactDirectory {
     display: inline-flex;
   }
   .reviewCanvas {
     padding: 14px 12px 10px;
     gap: 8px;
+  }
+  .pageBar,
+  .reviewControls {
+    padding-inline: 12px;
+  }
+  .reviewControls {
+    min-height: 57px;
+  }
+  .pageBar {
+    height: 51px;
+  }
+  .headerVersion {
+    display: none;
   }
 }
 @media (max-width: 720px) {
@@ -304,5 +661,94 @@
   .projectNav {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 5px 7px;
+  }
+  #projectContext {
+    display: none;
+  }
+  .pageBar h2 {
+    max-width: 21%;
+    font-size: 14px;
+  }
+  .pageBar .ant-segmented-item-label {
+    width: 30px;
+  }
+  .reviewControls .ant-btn-text {
+    gap: 4px;
+  }
+  .reviewControls .primaryDecision {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 595px) {
+  .pageBar {
+    gap: 6px;
+  }
+  .pageBar h2 {
+    display: none;
+  }
+  .reviewControls {
+    gap: 4px;
+  }
+  .reviewControls .ant-btn-text {
+    padding-inline: 7px;
+  }
+  .reviewControls .ant-btn-text .lucide {
+    display: none;
+  }
+  .reviewControls .primaryDecision {
+    font-size: 13px;
+  }
+  .returnLine span {
+    font-size: 12px;
+  }
+  .returnLine button.ant-btn {
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progressLine i {
+    transition: none;
+  }
+}
+
+.reviewOverlay .reviewInspector {
+  display: block;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.reviewOverlay .inspectorBody {
+  min-height: 0;
+  overflow: visible;
+}
+.reviewOverlay .moduleRows {
+  max-height: none;
+}
+@media (max-height: 689px) {
+  .reviewOverlay .inspectorHeading,
+  .reviewOverlay .directoryTitle {
+    height: 42px;
+  }
+  .reviewOverlay .progressSection,
+  .reviewOverlay .itemReadout,
+  .reviewOverlay .moduleChecklist {
+    padding: 12px 16px;
+  }
+  .reviewOverlay .itemReadout h3 {
+    margin-top: 7px;
+  }
+  .reviewOverlay .itemHint {
+    margin-top: 5px;
+  }
+  .reviewOverlay .progressLine {
+    margin: 9px 0 12px;
+  }
+  .reviewOverlay .resultTotals {
+    padding: 6px 0;
+  }
+  .reviewOverlay .moduleRows {
+    margin-top: 5px;
+  }
+  .reviewOverlay .checkModule {
+    padding: 3px 0;
   }
 }

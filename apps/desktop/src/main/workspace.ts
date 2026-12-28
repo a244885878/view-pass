@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { app, dialog, type BrowserWindow } from 'electron'
 import type { AuthSession } from '@viewpass/auth'
 import { Preview, example } from './preview'
-import { ProjectError, Projects } from '@viewpass/projects'
+import { AccountPreferences, ProjectError, Projects, Reviews } from '@viewpass/projects'
 import {
   commands,
   type Reply,
@@ -15,7 +15,12 @@ type Handlers = { [K in Command]: (input: Input<K>) => Output[K] | Promise<Outpu
 
 function invoke<K extends Command>(handlers: Handlers, key: K, args: unknown) {
   const parsed = commands[key].safeParse(args)
-  if (!parsed.success) throw new ProjectError('请检查提交 ID、应用目录和名称。')
+  if (!parsed.success)
+    throw new ProjectError(
+      key === 'review'
+        ? '请检查入口名称、模块、站内路径和受阻原因。'
+        : '请检查提交 ID、应用目录和名称。',
+    )
   return handlers[key](parsed.data as Input<K>)
 }
 
@@ -32,8 +37,12 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
     const { partition, signal } = guard()
     if (current?.id === id) return current.handlers
     const root = join(app.getPath('userData'), 'accounts', partition)
+    const preferences = new AccountPreferences(root, guard)
     const projects = new Projects(root, signal, guard)
     const preview = new Preview(win, id, projects, guard)
+    const reviews = new Reviews(root, projects, signal, guard, (key, item, runId) =>
+      preview.prove(key, item, runId),
+    )
     active = preview
     async function select() {
       const result = await dialog.showOpenDialog(win, {
@@ -44,7 +53,13 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
       return result.canceled ? undefined : result.filePaths[0]
     }
     const handlers: Handlers = {
+      preferences: () => preferences.read(),
+      setPreference: (input) => preferences.set(input),
       list: () => projects.list(),
+      progress: () => reviews.progress(),
+      openReview: (key) => reviews.open(key),
+      readReview: (key) => reviews.read(key),
+      review: (input) => reviews.apply(input),
       example: () => projects.example(example().digest),
       preview: (input) => preview.start(input),
       frame: (input) => preview.frame(input),

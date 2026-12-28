@@ -105,9 +105,25 @@ export async function logout(win: Page) {
 
 export async function screenshot(win: Page, name: string) {
   if (process.env.VIEWPASS_TEST_CAPTURES) {
+    // 只在检查截图时等有限时长的界面动画结束，避免截图修改组件的动画状态。
+    await win.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      )
+      await Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => {
+            const duration = a.effect?.getComputedTiming().endTime
+            return a.playState === 'running' && typeof duration === 'number' && duration <= 800
+          })
+          .map((a) => a.finished),
+      )
+    })
     await win.screenshot({
       path: join(process.env.VIEWPASS_TEST_CAPTURES, name + '.png'),
-      animations: 'disabled',
+      animations: 'allow',
       scale: 'css',
     })
   }

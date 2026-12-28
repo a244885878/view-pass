@@ -65,18 +65,29 @@ export interface Site {
   verify?(): Promise<void>
 }
 
+function pageRoutes(pages: string[]) {
+  return pages
+    .map((page) =>
+      page === 'index.html' ? '/' : '/' + page.split('/').map(encodeURIComponent).join('/'),
+    )
+    .sort()
+}
+
+// 只取入口清单，加载审查记录不必提前展开整份网页副本。
+export async function htmlRoutes(project: Project, version: Version, signal: AbortSignal) {
+  const prefix = project.directory === '.' ? '' : project.directory + '/'
+  const paths = (await treeFiles(project.root, version.sha, signal))
+    .filter((file) => file.path.startsWith(prefix) && file.mode.startsWith('100'))
+    .map((file) => file.path.slice(prefix.length))
+    .filter((path) => assetPath(path) && /\.html?$/i.test(path))
+  return pageRoutes(paths)
+}
+
 function staticSite(files: Map<string, Buffer>, example = false): Site {
   const pages = [...files.keys()].filter((name) => /\.html?$/i.test(name))
   if (!pages.length)
     throw new ProjectError('此应用没有可直接打开的 HTML。可连接已启动的本机开发服务。')
-  const routes = example
-    ? ['/courses', '/courses/1']
-    : pages
-        .map((page) => {
-          if (page === 'index.html') return '/'
-          return '/' + page.split('/').map(encodeURIComponent).join('/')
-        })
-        .sort()
+  const routes = example ? ['/courses', '/courses/1'] : pageRoutes(pages)
   return {
     routes,
     async read(route, document) {
