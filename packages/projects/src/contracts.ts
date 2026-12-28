@@ -265,6 +265,10 @@ export const commands = {
   list: z.strictObject({}),
   choose: z.strictObject({ projectId: id.optional() }),
   inspect: z.strictObject({ ticket: id, source: sourceSchema }),
+  copyVersionId: z.union([
+    z.strictObject({ ...versionKey, sha }),
+    z.strictObject({ ticket: id, sha }),
+  ]),
   create: z.strictObject({
     ticket: id,
     source: sourceSchema,
@@ -302,6 +306,7 @@ export interface Output {
   list: Project[]
   choose: Repository | null
   inspect: Snapshot
+  copyVersionId: null
   create: Project
   rename: Project
 }

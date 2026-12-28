@@ -9,7 +9,7 @@ export { ProjectError, oneObject } from './git'
 // 所选路径只来自系统对话框或此账号的记录。界面只能持有当前尝试的随机编号。
 export class Projects {
   private readonly records: Records<Project>
-  private selected?: { ticket: string; root: string; project?: Project }
+  private selected?: { ticket: string; root: string; project?: Project; inspected: Set<string> }
   private choosing?: string
 
   constructor(
@@ -90,7 +90,7 @@ export class Projects {
     if (this.choosing !== ticket) throw new ProjectError('项目选择已变更，请重新选择。')
     if (project && project.root !== repo.root)
       throw new ProjectError('仓库路径已变化，请重新选择项目。')
-    this.selected = { ticket, root: repo.root, project }
+    this.selected = { ticket, root: repo.root, project, inspected: new Set() }
     return repo
   }
 
@@ -103,8 +103,18 @@ export class Projects {
 
   async inspect({ ticket, source }: Input<'inspect'>) {
     const snapshot = await inspectSource(this.selection(ticket).root, source, this.signal)
-    this.selection(ticket)
+    this.selection(ticket).inspected.add(snapshot.sha)
     return snapshot
+  }
+
+  // 仅接受本次选择已核对的提交，或当前账号下与界面一致的固定版本。
+  versionIdentifier(input: Input<'copyVersionId'>) {
+    const matches =
+      'ticket' in input
+        ? this.selection(input.ticket).inspected.has(input.sha)
+        : this.version(input).version.sha === input.sha
+    if (!matches) throw new ProjectError('版本标识已变化，请重新核对。')
+    return input.sha
   }
 
   async create(input: Input<'create'>) {

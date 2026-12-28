@@ -147,7 +147,7 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
     api,
     visibility,
     saved: (project: Project) => dismiss(() => saved(project)),
-    close: () => dismiss(() => void load()),
+    close: (reload = true) => dismiss(reload ? () => void load() : undefined),
   }
   const project = projects?.find((p) => p.id === selected) ?? projects?.[0]
   const filtered = projects?.filter((p) =>
@@ -324,7 +324,12 @@ export function Library({ sessionId, obscured }: { sessionId: string; obscured: 
                           <Icon size={14} />
                           {sourceLabel(v.source)}
                         </span>
-                        {!example && <Sha sha={v.sha} />}
+                        {!example && (
+                          <Sha
+                            api={api}
+                            target={{ projectId: project.id, versionId: v.id, sha: v.sha }}
+                          />
+                        )}
                         <span>{v.app.framework}</span>
                       </div>
                       <p>{v.subject || '无提交说明'}</p>

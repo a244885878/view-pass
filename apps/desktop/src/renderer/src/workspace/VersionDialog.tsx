@@ -1,7 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Alert, AutoComplete, Button, Input, Modal, Segmented, Select } from 'antd'
-import { Check, Copy, Folder, GitBranch, GitCommitHorizontal, Tag } from 'lucide-react'
-import type { Project, Repository, Snapshot, Source, Version } from '@viewpass/projects/contracts'
+import { Check, Copy, Fingerprint, Folder, GitBranch, GitCommitHorizontal, Tag } from 'lucide-react'
+import type {
+  Input as ProjectInput,
+  Project,
+  Repository,
+  Snapshot,
+  Source,
+  Version,
+} from '@viewpass/projects/contracts'
 import { failure, formatDate, sourceLabel, type Client } from './client'
 import { CommitSkeleton } from '../Loading'
 import type { Visibility } from './overlays'
@@ -9,36 +16,97 @@ import type { Visibility } from './overlays'
 interface Common {
   visibility: Visibility
   api: Client
-  close: () => void
+  close: (reload?: boolean) => void
   saved: (project: Project) => void
 }
 
-export function Sha({ sha, full = false }: { sha: string; full?: boolean }) {
-  const [status, update] = useState<'ready' | 'copied' | 'error'>('ready')
+export function Sha({
+  api,
+  target,
+  edit = false,
+  example = false,
+}: {
+  api: Client
+  target: ProjectInput<'copyVersionId'>
+  edit?: boolean
+  example?: boolean
+}) {
+  const { sha } = target
+  const [feedback, show] = useState<{
+    sha: string
+    status: 'copying' | 'copied' | 'error'
+    detail?: string
+  }>()
+  const current = feedback?.sha === sha ? feedback : undefined
+  const copied = current?.status === 'copied'
+  const compact = !edit && 'versionId' in target
+  const label = example ? '版本标识' : '提交 ID'
   useEffect(() => {
-    if (status === 'ready') return
-    const timer = setTimeout(() => update('ready'), 1800)
+    if (feedback?.status !== 'copied') return
+    const timer = setTimeout(() => show(undefined), 1800)
     return () => clearTimeout(timer)
-  }, [status])
-  return (
-    <button
-      type="button"
-      className="sha"
-      title={sha}
-      aria-label={'复制完整提交 ID ' + sha}
-      onClick={() =>
-        navigator.clipboard.writeText(sha).then(
-          () => update('copied'),
-          () => update('error'),
-        )
-      }
+  }, [feedback])
+
+  async function copy() {
+    if (current?.status === 'copying') return
+    show({ sha, status: 'copying' })
+    try {
+      await api('copyVersionId', target)
+      show({ sha, status: 'copied' })
+    } catch (error) {
+      show({ sha, status: 'error', detail: failure(error) })
+    }
+  }
+
+  const action = (
+    <Button
+      className={compact ? 'shaCompact' : 'copyId'}
+      size="small"
+      type="text"
+      aria-label={'复制完整' + label}
+      title={compact ? sha : '复制完整' + label}
+      loading={current?.status === 'copying'}
+      icon={copied ? <Check size={14} /> : <Copy size={14} />}
+      iconPlacement={compact ? 'end' : 'start'}
+      onClick={() => void copy()}
     >
-      <code>{full ? sha : sha.slice(0, 10)}</code>
-      {status === 'copied' ? <Check size={13} /> : <Copy size={13} />}
-      <span aria-live="polite">
-        {status === 'copied' ? '已复制' : status === 'error' ? '复制失败' : ''}
-      </span>
-    </button>
+      {compact ? (
+        <code>{sha.slice(0, 10)}</code>
+      ) : (
+        <span aria-live="polite">{copied ? '已复制' : '复制'}</span>
+      )}
+    </Button>
+  )
+  const value = (
+    <code className="idValue" title={sha} tabIndex={0}>
+      {sha}
+    </code>
+  )
+  return (
+    <>
+      {edit ? (
+        <div className="versionIdentifier">
+          <div className="identifierHeading">
+            <span>
+              {example ? <Fingerprint size={16} /> : <GitCommitHorizontal size={17} />}
+              {label}
+            </span>
+            {action}
+          </div>
+          {value}
+        </div>
+      ) : compact ? (
+        action
+      ) : (
+        <div className="inspectedId">
+          {value}
+          {action}
+        </div>
+      )}
+      {current?.status === 'error' && (
+        <Alert className="copyIssue" type="error" showIcon title={'复制失败，' + current.detail} />
+      )}
+    </>
   )
 }
 
@@ -56,12 +124,15 @@ function VersionFields({
   note,
   changeName,
   changeNote,
+  editing = false,
 }: {
   name: string
   note: string
   changeName: (v: string) => void
   changeNote: (v: string) => void
+  editing?: boolean
 }) {
+  const Note = editing ? Input.TextArea : Input
   return (
     <div className="recordFields">
       <Field label="版本名称">
@@ -74,7 +145,7 @@ function VersionFields({
         />
       </Field>
       <Field label="备注（选填）">
-        <Input
+        <Note
           aria-label="版本备注"
           maxLength={500}
           value={note}
@@ -113,12 +184,14 @@ export function EditVersion(props: Common & { project: Project; version: Version
       centered
       {...props.visibility}
       title="编辑版本信息"
+      width={580}
       okText="保存"
       cancelText="取消"
       confirmLoading={saving}
       okButtonProps={{ disabled: !name.trim() }}
       onCancel={() => {
-        if (!saving) close()
+        // 未提交的编辑无需重读列表，否则刷新时禁用按钮会打断弹窗的焦点恢复。
+        if (!saving) close(!!error)
       }}
       onOk={() =>
         save(() =>
@@ -132,9 +205,14 @@ export function EditVersion(props: Common & { project: Project; version: Version
         )
       }
     >
-      <div className="recordForm">
-        <Sha sha={version.sha} full />
-        <VersionFields {...{ name, changeName, note, changeNote }} />
+      <div className="recordForm editVersion">
+        <Sha
+          api={api}
+          target={{ projectId: project.id, versionId: version.id, sha: version.sha }}
+          edit
+          example={version.source.kind === 'example'}
+        />
+        <VersionFields editing {...{ name, changeName, note, changeNote }} />
         {error && <Alert type="error" showIcon title={error} />}
       </div>
     </Modal>
@@ -306,7 +384,7 @@ export function VersionDialog(
           ) : snapshot ? (
             <>
               <b>{snapshot.subject || '无提交说明'}</b>
-              <Sha sha={snapshot.sha} full />
+              <Sha api={api} target={{ ticket: repo.ticket, sha: snapshot.sha }} />
               <div>
                 {formatDate(snapshot.committedAt)} · {snapshot.files} 个文件
               </div>

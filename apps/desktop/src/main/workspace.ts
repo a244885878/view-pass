@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, dialog, shell, type BrowserWindow } from 'electron'
+import { app, clipboard, dialog, shell, type BrowserWindow } from 'electron'
 import { ModelError, type AuthSession } from '@viewpass/auth'
 import { Preview, example } from './preview'
 import { AccountPreferences, ProjectError, Projects, Reviews } from '@viewpass/projects'
@@ -15,6 +15,7 @@ type Handlers = { [K in Command]: (input: Input<K>) => Output[K] | Promise<Outpu
 
 function invoke<K extends Command>(handlers: Handlers, key: K, args: unknown) {
   const parsed = commands[key].safeParse(args)
+  if (!parsed.success && key === 'copyVersionId') throw new ProjectError('无效的版本标识。')
   if (!parsed.success && (key === 'setModel' || key === 'modelCatalog' || key === 'manageUsage'))
     throw new ProjectError('模型或用量请求无效。')
   if (!parsed.success)
@@ -86,6 +87,15 @@ export function workspace(win: BrowserWindow, auth: AuthSession) {
       stop: (input) => preview.stop(input.runId),
       choose: (input) => projects.choose(input, select),
       inspect: (input) => projects.inspect(input),
+      copyVersionId: async (input) => {
+        const value = projects.versionIdentifier(input)
+        try {
+          await clipboard.writeText(value)
+        } catch {
+          throw new ProjectError('无法写入系统剪贴板，请重试或手动复制。')
+        }
+        return null
+      },
       create: (input) => projects.create(input),
       rename: (input) => projects.rename(input),
     }

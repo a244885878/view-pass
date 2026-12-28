@@ -254,3 +254,21 @@ it('T14 仅预览固定应用已提交的网页文件，入口、符号链接与
   )
   expect((await site.read('/', true))?.body.toString()).toBe('课程目录')
 })
+
+it('仅复制当前账号已核实的提交或版本，切换仓库与退出后收回权限', async () => {
+  const { session, controller } = setup()
+  const { input } = await prepare(session)
+  const pending = { ticket: input.ticket, sha: original }
+  expect(() => session.versionIdentifier(pending)).toThrow()
+  await session.inspect(input)
+  expect(session.versionIdentifier(pending)).toBe(original)
+  expect(() => session.versionIdentifier({ ...pending, sha: '0'.repeat(40) })).toThrow()
+  const other = await prepare(session)
+  expect(() => session.versionIdentifier(pending)).toThrow()
+  const project = await session.create(other.input)
+  const saved = { projectId: project.id, versionId: project.versions[0]!.id, sha: original }
+  expect(session.versionIdentifier(saved)).toBe(original)
+  expect(() => setup('beta').session.versionIdentifier(saved)).toThrow()
+  controller.abort()
+  expect(() => session.versionIdentifier(saved)).toThrow()
+})
